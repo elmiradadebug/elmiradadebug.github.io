@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A quiet invitation to step into another world."
+    />
+    <meta name="theme-color" content="#080807" />
+    <title>A World Between Pages</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css?v=15" />
+    <link rel="stylesheet" href="navigation.css?v=5" />
+    <script src="script.js?v=14" defer></script>
+    <script src="navigation.js?v=1" defer></script>
+  </head>
+  <body>
+    <main class="experience">
+      <section class="library" id="library" aria-hidden="true">
+        <img
+          class="library__image"
+          src="images/library%20image.jpeg"
+          alt=""
+          fetchpriority="high"
+        />
+        <div class="world" id="world" aria-hidden="true">
+          <p class="world-hint" id="world-hint" aria-hidden="true">
+            Walk right to reach the main page <span aria-hidden="true">→</span>
+          </p>
+          <section
+            class="navigation-overlay"
+            id="navigation-overlay"
+            aria-hidden="true"
+            aria-label="Portfolio navigation"
+          >
+            <div class="navigation-frame">
+              <img
+                class="navigation-frame__art"
+                src="images/Main%20page%20of%20the%20website.jpeg"
+                alt=""
+              />
+              <nav class="site-navigation" aria-label="Main navigation">
+                <a
+                  class="site-navigation__link site-navigation__home"
+                  href="index.html"
+                  data-page-link
+                  >Home</a
+                >
+                <a
+                  class="site-navigation__link site-navigation__about"
+                  href="about.html"
+                  data-page-link
+                  >About</a
+                >
+                <a
+                  class="site-navigation__link site-navigation__projects"
+                  href="projects.html"
+                  data-page-link
+                  >Projects</a
+                >
+                <a
+                  class="site-navigation__link site-navigation__flashbacks"
+                  href="flashbacks.html"
+                  data-page-link
+                  >Flashbacks</a
+                >
+              </nav>
+            </div>
+          </section>
+        </div>
+        <div class="library__shade" aria-hidden="true"></div>
+        <p class="library__caption">Somewhere, a story begins.</p>
+        <p class="game-instructions" id="game-instructions">
+          Hold Space to walk right <span aria-hidden="true">·</span> touch and hold on mobile
+        </p>
+      </section>
+
+      <div class="intro-backdrop" id="intro-backdrop" aria-hidden="true"></div>
+
+      <div class="character" id="character" aria-hidden="true">
+        <img
+          class="character__pose character__falling"
+          src="images/falling-pose.png"
+          alt=""
+          draggable="false"
+        />
+        <img
+          class="character__pose character__seated character__seated--1"
+          alt=""
+          draggable="false"
+        />
+        <img
+          class="character__pose character__seated character__seated--2"
+          alt=""
+          draggable="false"
+        />
+        <img
+          class="character__pose character__seated character__seated--3"
+          alt=""
+          draggable="false"
+        />
+        <img
+          class="character__pose character__seated character__seated--4"
+          alt=""
+          draggable="false"
+        />
+        <img
+          class="character__pose character__seated character__seated--5"
+          alt=""
+          draggable="false"
+        />
+        <div class="character__game">
+          <img
+            class="character__pose character__game-sprite character__game-idle"
+            alt=""
+            draggable="false"
+          />
+          <img
+            class="character__pose character__game-sprite character__game-walk character__game-walk--1"
+            alt=""
+            draggable="false"
+          />
+          <img
+            class="character__pose character__game-sprite character__game-walk character__game-walk--2"
+            alt=""
+            draggable="false"
+          />
+          <img
+            class="character__pose character__teleport character__teleport--1"
+            alt=""
+            draggable="false"
+          />
+          <img
+            class="character__pose character__teleport character__teleport--2"
+            alt=""
+            draggable="false"
+          />
+        </div>
+      </div>
+      <div class="teleport-vfx" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span>
+      </div>
+
+      <section
+        class="intro"
+        id="intro"
+        role="button"
+        tabindex="0"
+        aria-label="Click to gradually tear open the paper and discover what is beyond."
+        aria-describedby="instruction"
+      >
+        <div class="intro__atmosphere" aria-hidden="true"></div>
+
+        <div class="paper" aria-hidden="true">
+          <svg
+            class="paper__art"
+            viewBox="0 0 600 700"
+            role="presentation"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="paper-wash" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f0e9d8" />
+                <stop offset=".48" stop-color="#e6ddc9" />
+                <stop offset="1" stop-color="#d7cdb7" />
+              </linearGradient>
+              <linearGradient id="tear-ink" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#77634a" stop-opacity=".85" />
+                <stop offset=".5" stop-color="#fff5df" stop-opacity=".72" />
+                <stop offset="1" stop-color="#725f47" stop-opacity=".88" />
+              </linearGradient>
+              <filter
+                id="paper-grain"
+                x="-10%"
+                y="-10%"
+                width="120%"
+                height="120%"
+              >
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency=".72"
+                  numOctaves="2"
+                  seed="17"
+                  result="grain"
+                />
+                <feColorMatrix
+                  in="grain"
+                  type="saturate"
+                  values="0"
+                  result="mono-grain"
+                />
+                <feComponentTransfer in="mono-grain" result="soft-grain">
+                  <feFuncA type="table" tableValues="0 .16" />
+                </feComponentTransfer>
+                <feBlend
+                  in="SourceGraphic"
+                  in2="soft-grain"
+                  mode="multiply"
+                />
+              </filter>
+              <filter id="tear-shadow" x="-35%" y="-25%" width="170%" height="150%">
+                <feGaussianBlur stdDeviation="7" />
+              </filter>
+              <mask
+                id="paper-cut"
+                maskUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                width="600"
+                height="700"
+                style="mask-type: luminance"
+              >
+                <rect width="600" height="700" fill="white" />
+                <path id="opening-mask" fill="black" />
+              </mask>
+            </defs>
+
+            <path
+              class="paper__shadow"
+              d="M56 48h488v604H56z"
+              aria-hidden="true"
+            />
+            <path
+              id="opening-shadow"
+              class="paper__hole-shadow"
+              aria-hidden="true"
+            />
+            <rect
+              class="paper__surface"
+              x="48"
+              y="40"
+              width="504"
+              height="620"
+              rx="1.5"
+              fill="url(#paper-wash)"
+              filter="url(#paper-grain)"
+              mask="url(#paper-cut)"
+            />
+            <path
+              id="opening-edge"
+              class="paper__edge"
+              aria-hidden="true"
+            />
+            <path
+              class="paper__fiber"
+              d="M68 57h462M68 643h462"
+              aria-hidden="true"
+            />
+          </svg>
+        </div>
+
+        <div class="intro__copy" aria-hidden="true">
+          <p class="intro__eyebrow">A WORLD BETWEEN PAGES</p>
+          <p class="intro__instruction" id="instruction">Click to discover</p>
+          <p class="intro__progress" id="progress">A small tear · 0 / 5</p>
+        </div>
+        <span class="sr-only" id="status" aria-live="polite">
+          The paper is waiting.
+        </span>
+      </section>
+3
+    </main>
+  </body>
+</html>
