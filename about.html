@@ -8,37 +8,66 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="image"
+      href="images/Book.png"
+      type="image/png"
+      fetchpriority="high"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="about.css?v=1" />
-    <script src="about.js?v=1" defer></script>
+    <link rel="stylesheet" href="about.css?v=10" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"
+      defer
+    ></script>
+    <script src="about.js?v=10" defer></script>
   </head>
   <body>
     <main class="about-page" aria-label="About Elmira">
-      <div class="book-frame">
-        <img class="book-frame__background" src="images/about-bg.png" alt="" />
+      <div class="book-frame" id="book-frame" role="group" tabindex="0" aria-label="Interactive book. Click or drag a page corner to turn pages. Use the arrow keys to navigate.">
+        <img class="book-frame__background" src="images/Book.png" alt="" fetchpriority="high" decoding="async" />
 
-        <section class="book-page book-page--left" aria-label="Portrait">
-          <div class="photo-wrap">
-            <span class="tape tape--top-left" aria-hidden="true"></span>
-            <span class="tape tape--top-right" aria-hidden="true"></span>
-            <img class="portrait" src="images/my%20photo.jpeg" alt="Elmira Abdullayeva" />
-          </div>
-        </section>
+        <div class="flipbook-area">
+          <div id="flipbook" aria-label="About book pages">
+            <section class="page page--left page--portrait" data-density="soft" aria-label="Portrait page">
+              <div class="page__content page__content--portrait">
+                <h1>Who Am I?</h1>
+                <div class="ornamental-divider" aria-hidden="true"><span></span></div>
+                <div class="photo-wrap">
+                  <span class="tape tape--top-left" aria-hidden="true"></span>
+                  <span class="tape tape--top-right" aria-hidden="true"></span>
+                  <img class="portrait" src="images/my%20photo.jpeg" alt="Elmira Abdullayeva" />
+                </div>
+              </div>
+            </section>
 
-        <section class="book-page book-page--right" aria-label="Who Am I">
-          <h1>Who Am I?</h1>
-          <div class="ornamental-divider" aria-hidden="true"><span></span></div>
-          <div class="biography" tabindex="0">
-            <p class="bio-line">I'm Elmira Abdullayeva, a Mathematics student at ADA University with a curious mind and a passion for combining mathematics and technology.</p>
-            <p class="bio-line">I love solving puzzles, understanding how things work, and exploring how logical thinking can turn into innovative ideas.</p>
-            <p class="bio-line">Beyond academics, I enjoy teaching, sharing knowledge, and working on educational and creative projects.</p>
-            <p class="bio-line">I'm also interested in electronics, programming, and discovering new ways to bring technology and mathematics together.</p>
-            <p class="bio-line">When I'm not studying or working on projects, I enjoy watching films, exploring new interests, and finding inspiration in unexpected places.</p>
-            <p class="bio-line">I'm always curious, always learning, and always looking for my next adventure</p>
+            <section class="page page--right page--biography" data-density="soft" aria-label="Biography">
+              <div class="page__content page__content--biography">
+                <div class="biography">
+                  <p>I'm Elmira Abdullayeva, a Mathematics student at ADA University with a curious mind and a passion for combining mathematics and technology.</p>
+                  <p>I love solving puzzles, understanding how things work, and exploring how logical thinking can turn into innovative ideas.</p>
+                  <p>Beyond academics, I enjoy teaching, sharing knowledge, and working on educational and creative projects.</p>
+                  <p>I'm also interested in electronics, programming, and discovering new ways to bring technology and mathematics together.</p>
+                  <p>When I'm not studying or working on projects, I enjoy watching films, exploring new interests, and finding inspiration in unexpected places.</p>
+                  <p>I'm always curious, always learning, and always looking for my next adventure</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="page page--left page--empty" data-density="soft" aria-label="Empty page 3">
+              <div class="page__content page__content--empty"></div>
+            </section>
+            <section class="page page--right page--empty" data-density="soft" aria-label="Empty page 4">
+              <div class="page__content page__content--empty"></div>
+            </section>
+            <section class="page page--left page--empty" data-density="soft" aria-label="Empty page 5">
+              <div class="page__content page__content--empty"></div>
+            </section>
           </div>
-        </section>
+        </div>
 
         <a class="library-ribbon" href="index.html" aria-label="Back to the library">
           <span aria-hidden="true">←</span> Back to the library
