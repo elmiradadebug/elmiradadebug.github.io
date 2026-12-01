@@ -369,12 +369,12 @@ body {
 .character.is-seated[data-pose="4"] .character__seated--4,
 .character.is-seated[data-pose="5"] .character__seated--5 {
   opacity: 1;
-  animation: pose-arrive .95s cubic-bezier(.2, .7, .2, 1) both;
+  animation: pose-arrive .475s cubic-bezier(.2, .7, .2, 1) both;
 }
 
 .character.is-seated[data-pose="5"] .character__seated--5 {
   animation:
-    pose-arrive .95s cubic-bezier(.2, .7, .2, 1) both,
+    pose-arrive .475s cubic-bezier(.2, .7, .2, 1) both,
     seated-breath 4.2s ease-in-out 1s infinite;
 }
 

@@ -5,32 +5,78 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#080807" />
     <title>Projects</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="navigation.css?v=5" />
-    <script src="navigation.js?v=1" defer></script>
+    <link rel="stylesheet" href="projects.css?v=7" />
+    <script src="navigation.js?v=2" defer></script>
+    <script src="projects.js?v=4" defer></script>
   </head>
   <body>
-    <main class="site-page">
-      <div class="navigation-frame">
-        <img
-          class="navigation-frame__art"
-          src="images/Main%20page%20of%20the%20website.jpeg"
-          alt=""
-        />
-        <nav class="site-navigation" aria-label="Main navigation">
-          <a class="site-navigation__link site-navigation__home" href="index.html" data-page-link>Home</a>
-          <a class="site-navigation__link site-navigation__about" href="about.html" data-page-link>About</a>
-          <a class="site-navigation__link site-navigation__projects" href="projects.html" data-page-link>Projects</a>
-          <a class="site-navigation__link site-navigation__flashbacks" href="flashbacks.html" data-page-link>Flashbacks</a>
-          <a class="site-navigation__link site-navigation__explore" href="explore.html" data-page-link>Explore</a>
-        </nav>
+    <main class="site-page projects-page">
+      <div class="projects-art-map" id="projects-art-map">
+        <button
+          class="projects-chicken"
+          id="projects-chicken"
+          type="button"
+          aria-label="Chicken character. Click to show the Group 35 sign."
+          aria-pressed="false"
+        >
+          <span class="projects-chicken__motion">
+            <img
+              class="projects-chicken__sprite projects-chicken__normal"
+              src="images/normal%20chichken.png"
+              alt=""
+              draggable="false"
+            />
+            <img
+              class="projects-chicken__sprite projects-chicken__group"
+              src="images/group%2035%20chicken.png"
+              alt=""
+              draggable="false"
+            />
+          </span>
+        </button>
+        <button
+          class="logic-gates-hotspot"
+          id="logic-gates-hotspot"
+          type="button"
+          aria-label="Logic Gates electronics setup. Move closer or tap to activate the LEDs."
+          aria-pressed="false"
+        >
+          <span class="logic-gates-label" aria-hidden="true"
+            >LOGIC GATES | SYSTEM ACTIVE</span
+          >
+          <span
+            class="logic-gates-led logic-gates-led--red"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="logic-gates-led logic-gates-led--green"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="logic-gates-led logic-gates-led--yellow"
+            aria-hidden="true"
+          ></span>
+          <span
+            class="logic-gates-led logic-gates-led--blue"
+            aria-hidden="true"
+          ></span>
+        </button>
       </div>
-      <section class="site-page__content" aria-label="Projects page content"></section>
+      <audio id="chicken-sound" preload="none" src="images/chicken.mp3"></audio>
+      <span
+        class="projects-visually-hidden"
+        id="chicken-status"
+        role="status"
+        aria-live="polite"
+      ></span>
+      <a
+        class="projects-page__back"
+        href="index.html"
+        data-page-link
+        data-fade-duration-ms="500"
+        >← Back to Home</a
+      >
     </main>
   </body>
 </html>

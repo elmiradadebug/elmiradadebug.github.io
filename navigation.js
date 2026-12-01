@@ -19,11 +19,14 @@ document.querySelectorAll("[data-page-link]").forEach((link) => {
       .querySelector(".navigation-overlay.is-open, .site-page")
       ?.classList.add("is-leaving");
 
+    const requestedFadeDuration = Number(link.dataset.fadeDurationMs);
     const fadeDuration = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches
       ? 0
-      : NAVIGATION_FADE_DURATION_MS;
+      : Number.isFinite(requestedFadeDuration) && requestedFadeDuration >= 0
+        ? requestedFadeDuration
+        : NAVIGATION_FADE_DURATION_MS;
     window.setTimeout(() => {
       window.location.assign(link.href);
     }, fadeDuration);

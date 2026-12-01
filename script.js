@@ -43,6 +43,10 @@ const SCENES = [
 const MAIN_PAGE_SCENE_INDEX = 1;
 // Let the seated pose sequence finish before enabling game controls.
 const GAME_READY_DELAY_MS = 15000;
+// Start the reveal after 340ms, about 45% sooner than the former 620ms delay.
+const FINAL_HIT_REVEAL_DELAY_MS = 340;
+// Halve the pauses between landing poses without changing the pose artwork.
+const POSE_SEQUENCE_SPEED = 2;
 // Character stop positions inside the three visible illustrated doorways.
 const PAGE_DESTINATIONS = {
   about: { x: 0.29, y: 0.77 },
@@ -1027,7 +1031,7 @@ function tearPaper() {
     instruction.textContent = "Something stirs beyond";
     window.setTimeout(() => {
       void letCharacterFall();
-    }, 620);
+    }, FINAL_HIT_REVEAL_DELAY_MS);
   }
 }
 
@@ -1056,10 +1060,22 @@ function playSeatedPerformance() {
     "(prefers-reduced-motion: reduce)",
   ).matches;
   const poses = [
-    { number: 2, delay: reducedMotion ? 900 : 2500 },
-    { number: 3, delay: reducedMotion ? 1800 : 5100 },
-    { number: 4, delay: reducedMotion ? 2700 : 7800 },
-    { number: 5, delay: reducedMotion ? 3600 : 10500 },
+    {
+      number: 2,
+      delay: (reducedMotion ? 900 : 2500) / POSE_SEQUENCE_SPEED,
+    },
+    {
+      number: 3,
+      delay: (reducedMotion ? 1800 : 5100) / POSE_SEQUENCE_SPEED,
+    },
+    {
+      number: 4,
+      delay: (reducedMotion ? 2700 : 7800) / POSE_SEQUENCE_SPEED,
+    },
+    {
+      number: 5,
+      delay: (reducedMotion ? 3600 : 10500) / POSE_SEQUENCE_SPEED,
+    },
   ];
 
   for (const pose of poses) {
