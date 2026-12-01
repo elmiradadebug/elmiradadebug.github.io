@@ -1,0 +1,364 @@
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.flashbacks-page {
+  position: fixed;
+  display: block;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #100b20;
+  color: #fff3ff;
+  opacity: 1;
+  visibility: visible;
+  animation: flashbacks-arrive .9s ease both;
+}
+
+.flashbacks-world {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background: #100b20;
+}
+
+.flashbacks-loop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+}
+
+.flashbacks-page.is-running .flashbacks-loop {
+  opacity: 1;
+  animation-name: flashbacks-fall-loop;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.flashbacks-background-tile,
+.flashbacks-fog-tile,
+.flashbacks-streak-tile,
+.flashbacks-particle-bank {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 50%;
+}
+
+.flashbacks-background-tile {
+  /* The repeated overlap blends the source edges and keeps the loop reset identical. */
+  height: 53%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 5.6604%,
+    #000 94.3396%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 5.6604%,
+    #000 94.3396%,
+    transparent 100%
+  );
+}
+
+.flashbacks-background-tile:nth-child(2),
+.flashbacks-fog-tile:nth-child(2),
+.flashbacks-streak-tile:nth-child(2),
+.flashbacks-particle-bank:nth-child(2) {
+  top: 50%;
+}
+
+.flashbacks-fog-track {
+  mix-blend-mode: screen;
+  filter: blur(26px);
+}
+
+.flashbacks-fog-tile {
+  background:
+    radial-gradient(ellipse at 18% 28%, rgb(200 153 255 / 13%), transparent 36%),
+    radial-gradient(ellipse at 79% 63%, rgb(130 173 255 / 11%), transparent 34%),
+    radial-gradient(ellipse at 50% 93%, rgb(255 185 223 / 9%), transparent 38%);
+}
+
+.flashbacks-streak-tile i {
+  position: absolute;
+  top: 12%;
+  left: 17%;
+  width: 1px;
+  height: 24%;
+  background: linear-gradient(180deg, transparent, rgb(241 214 255 / 54%), transparent);
+  opacity: .48;
+  transform: rotate(17deg);
+}
+
+.flashbacks-streak-tile i:nth-child(2) {
+  top: 7%;
+  left: 72%;
+  height: 32%;
+  opacity: .3;
+  transform: rotate(-12deg);
+}
+
+.flashbacks-streak-tile i:nth-child(3) {
+  top: 51%;
+  left: 42%;
+  height: 22%;
+  opacity: .34;
+  transform: rotate(10deg);
+}
+
+.flashbacks-streak-tile i:nth-child(4) {
+  top: 65%;
+  left: 88%;
+  height: 27%;
+  opacity: .28;
+  transform: rotate(-19deg);
+}
+
+.flashbacks-streak-tile i:nth-child(5) {
+  top: 35%;
+  left: 7%;
+  height: 18%;
+  opacity: .25;
+  transform: rotate(-8deg);
+}
+
+.flashbacks-particle-bank {
+  pointer-events: none;
+}
+
+.flashbacks-particle {
+  position: absolute;
+  display: block;
+  width: var(--particle-size, 2px);
+  height: var(--particle-size, 2px);
+  border-radius: 50%;
+  background: #f3d9ff;
+  box-shadow:
+    0 0 5px rgb(229 187 255 / 80%),
+    0 0 12px rgb(173 143 255 / 38%);
+  opacity: .3;
+  animation: flashbacks-particle-glimmer var(--twinkle-duration, 4s) ease-in-out
+    var(--twinkle-delay, 0s) infinite alternate;
+  will-change: opacity;
+}
+
+.flashbacks-vignette {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 36%, rgb(8 5 20 / 30%) 100%),
+    linear-gradient(180deg, rgb(8 5 20 / 25%), transparent 25%, transparent 72%, rgb(8 5 20 / 30%));
+  pointer-events: none;
+}
+
+.flashbacks-memory-layer {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+}
+
+.flashbacks-character {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: min(30vw, 384px);
+  max-width: 70vw;
+  max-height: 76svh;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  transform: translate3d(-50%, -50%, 0);
+  user-select: none;
+  pointer-events: none;
+}
+
+.flashbacks-title {
+  position: absolute;
+  z-index: 4;
+  top: clamp(42px, 9svh, 92px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  color: #f8eaff;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(20px, 3.2vw, 42px);
+  font-weight: 400;
+  letter-spacing: .2em;
+  text-align: center;
+  text-shadow:
+    0 0 12px rgb(206 161 255 / 68%),
+    0 0 34px rgb(149 113 255 / 52%),
+    0 2px 12px rgb(10 5 24 / 88%);
+  opacity: 0;
+  transform: translate3d(-50%, 8px, 0);
+  animation: flashbacks-title 3.6s ease-in-out both;
+  pointer-events: none;
+}
+
+.flashbacks-home {
+  position: absolute;
+  z-index: 5;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 13px;
+  border: 1px solid rgb(224 194 255 / 35%);
+  border-radius: 3px;
+  background: rgb(21 14 39 / 62%);
+  color: #f5eaff;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 14px;
+  text-decoration: none;
+  text-shadow: 0 1px 5px #10091b;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color .2s ease,
+    border-color .2s ease;
+}
+
+.flashbacks-home:hover,
+.flashbacks-home:focus-visible {
+  border-color: rgb(235 213 255 / 80%);
+  background: rgb(39 25 66 / 82%);
+  outline: 2px solid rgb(235 213 255 / 70%);
+  outline-offset: 3px;
+}
+
+.flashbacks-status {
+  position: absolute;
+  z-index: 6;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 12px;
+  margin: 0;
+  color: #f5eaff;
+  font: 12px/1.4 "DM Sans", sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 6px #10091b;
+}
+
+.flashbacks-status:not([hidden]) {
+  display: block;
+}
+
+.flashbacks-page.is-leaving {
+  animation: flashbacks-leave .65s ease both;
+}
+
+@keyframes flashbacks-fall-loop {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes flashbacks-particle-glimmer {
+  from {
+    opacity: .12;
+  }
+
+  to {
+    opacity: .62;
+  }
+}
+
+@keyframes flashbacks-title {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 8px, 0);
+  }
+
+  18%,
+  72% {
+    opacity: .94;
+    transform: translate3d(-50%, 0, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -5px, 0);
+  }
+}
+
+@keyframes flashbacks-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes flashbacks-leave {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (max-width: 600px) {
+  .flashbacks-character {
+    width: min(62vw, 320px);
+    max-height: 68svh;
+  }
+
+  .flashbacks-title {
+    top: 13svh;
+    font-size: clamp(17px, 5vw, 25px);
+    letter-spacing: .14em;
+  }
+
+  .flashbacks-fog-track {
+    filter: blur(17px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashbacks-page {
+    animation-duration: .01ms;
+  }
+
+  .flashbacks-page.is-running .flashbacks-loop {
+    animation: none;
+    opacity: 1;
+  }
+
+  .flashbacks-particle {
+    animation: none;
+    opacity: .35;
+  }
+
+  .flashbacks-title {
+    animation-duration: 2.4s;
+  }
+
+  .flashbacks-home {
+    transition-duration: .01ms;
+  }
+}

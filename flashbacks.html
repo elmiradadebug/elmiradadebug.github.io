@@ -3,34 +3,77 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080807" />
-    <title>Flashbacks</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <meta name="theme-color" content="#100b20" />
+    <title>Flashbacks | Save the Memories</title>
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="image"
+      href="images/Q%C4%B1rm%C4%B1z%C4%B1sa%C3%A7l%C4%B1%20q%C4%B1z%C4%B1n%20d%C3%BC%C5%9Fm%C9%99%20animasiyas%C4%B1.gif"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="images/B%C9%99n%C3%B6v%C5%9F%C9%99yi%20Kosmik%20Buludlarda%20Ay.png"
     />
     <link rel="stylesheet" href="navigation.css?v=5" />
+    <link rel="stylesheet" href="flashbacks.css?v=4" />
     <script src="navigation.js?v=1" defer></script>
+    <script src="flashbacks.js?v=1" defer></script>
   </head>
   <body>
-    <main class="site-page">
-      <div class="navigation-frame">
-        <img
-          class="navigation-frame__art"
-          src="images/Main%20page%20of%20the%20website.jpeg"
-          alt=""
-        />
-        <nav class="site-navigation" aria-label="Main navigation">
-          <a class="site-navigation__link site-navigation__home" href="index.html" data-page-link>Home</a>
-          <a class="site-navigation__link site-navigation__about" href="about.html" data-page-link>About</a>
-          <a class="site-navigation__link site-navigation__projects" href="projects.html" data-page-link>Projects</a>
-          <a class="site-navigation__link site-navigation__flashbacks" href="flashbacks.html" data-page-link>Flashbacks</a>
-          <a class="site-navigation__link site-navigation__explore" href="explore.html" data-page-link>Explore</a>
-        </nav>
+    <main class="site-page flashbacks-page" id="flashbacks">
+      <div class="flashbacks-world" aria-hidden="true">
+        <div class="flashbacks-loop flashbacks-background-track" data-speed-ratio="1">
+          <img
+            class="flashbacks-background-tile"
+            src="images/B%C9%99n%C3%B6v%C5%9F%C9%99yi%20Kosmik%20Buludlarda%20Ay.png"
+            alt=""
+            fetchpriority="high"
+          />
+          <img
+            class="flashbacks-background-tile"
+            src="images/B%C9%99n%C3%B6v%C5%9F%C9%99yi%20Kosmik%20Buludlarda%20Ay.png"
+            alt=""
+          />
+        </div>
+
+        <div class="flashbacks-loop flashbacks-fog-track" data-speed-ratio="0.46">
+          <div class="flashbacks-fog-tile"></div>
+          <div class="flashbacks-fog-tile"></div>
+        </div>
+
+        <div class="flashbacks-loop flashbacks-streak-track" data-speed-ratio="1.55">
+          <div class="flashbacks-streak-tile">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="flashbacks-streak-tile">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+
+        <div class="flashbacks-loop flashbacks-particle-track" data-speed-ratio="0.82">
+          <div class="flashbacks-particle-bank"></div>
+          <div class="flashbacks-particle-bank"></div>
+        </div>
+
+        <div class="flashbacks-vignette"></div>
       </div>
-      <section class="site-page__content" aria-label="Flashbacks page content"></section>
+
+      <div class="flashbacks-memory-layer" id="memory-layer"></div>
+
+      <h1 class="flashbacks-title">SAVE THE MEMORIES</h1>
+
+      <img
+        class="flashbacks-character"
+        src="images/Q%C4%B1rm%C4%B1z%C4%B1sa%C3%A7l%C4%B1%20q%C4%B1z%C4%B1n%20d%C3%BC%C5%9Fm%C9%99%20animasiyas%C4%B1.gif"
+        alt="Explorer falling through a dreamlike sky"
+        fetchpriority="high"
+        draggable="false"
+      />
+
+      <a class="flashbacks-home" href="index.html" data-page-link>← Home</a>
+      <p class="flashbacks-status" id="flashbacks-status" role="status" hidden></p>
     </main>
   </body>
 </html>
