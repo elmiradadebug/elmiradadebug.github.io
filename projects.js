@@ -4,7 +4,10 @@ const PROJECT_ART_SIZE = { width: 1672, height: 941 };
 const LED_PROXIMITY_PX = 120;
 const CHICKEN_CLICK_ANIMATION_MS = 595;
 const logicMap = document.querySelector("#projects-art-map");
+const logicArea = document.querySelector("#logic-gates-area");
 const logicHotspot = document.querySelector("#logic-gates-hotspot");
+const logicPopup = document.querySelector("#logic-gates-popup");
+const logicPopupClose = document.querySelector("#logic-gates-popup-close");
 const chicken = document.querySelector("#projects-chicken");
 const chickenSound = document.querySelector("#chicken-sound");
 const chickenStatus = document.querySelector("#chicken-status");
@@ -14,6 +17,12 @@ let touchActive = false;
 let resizeFrame = 0;
 let proximityFrame = 0;
 let chickenAnimating = false;
+let popupPointerInside = false;
+let popupFocusInside = false;
+let popupPinned = false;
+let dismissPopupPointer = false;
+let dismissPopupFocus = false;
+let popupPointerCloseTimer = 0;
 
 function updateArtMapBounds() {
   resizeFrame = 0;
@@ -36,6 +45,46 @@ function updateArtMapBounds() {
   logicMap.style.setProperty("--art-top", `${(pageBounds.height - artHeight) / 2}px`);
   logicMap.style.setProperty("--art-width", `${artWidth}px`);
   logicMap.style.setProperty("--art-height", `${artHeight}px`);
+}
+
+function updateLogicPopupPosition() {
+  const hotspotBounds = logicHotspot.getBoundingClientRect();
+  const popupWidth = logicPopup.offsetWidth;
+  const popupHeight = logicPopup.offsetHeight;
+  const viewportWidth = document.documentElement.clientWidth;
+  const viewportHeight = window.innerHeight;
+  const margin = 12;
+  const gap = 24;
+  const rightSide = hotspotBounds.right + gap;
+  const leftSide = hotspotBounds.left - popupWidth - gap;
+  let left =
+    rightSide + popupWidth <= viewportWidth - margin ? rightSide : leftSide;
+  left = Math.max(
+    margin,
+    Math.min(left, viewportWidth - margin - popupWidth),
+  );
+
+  const preferredTop =
+    hotspotBounds.top + (hotspotBounds.height - popupHeight) / 2;
+  const maxTop = Math.max(margin, viewportHeight - margin - popupHeight);
+  const top = Math.max(margin, Math.min(preferredTop, maxTop));
+
+  logicPopup.style.setProperty("--logic-popup-left", `${Math.round(left)}px`);
+  logicPopup.style.setProperty("--logic-popup-top", `${Math.round(top)}px`);
+}
+
+function updateLogicPopupState() {
+  const isOpen =
+    popupPinned ||
+    (popupPointerInside && !dismissPopupPointer) ||
+    (popupFocusInside && !dismissPopupFocus);
+
+  logicArea.classList.toggle("is-popup-open", isOpen);
+  logicHotspot.setAttribute("aria-expanded", String(isOpen));
+  logicPopup.setAttribute("aria-hidden", String(!isOpen));
+  if (isOpen) {
+    updateLogicPopupPosition();
+  }
 }
 
 function setHotspotActive() {
@@ -116,6 +165,13 @@ window.addEventListener("blur", () => {
   pointerActive = false;
   touchActive = false;
   setHotspotActive();
+  window.clearTimeout(popupPointerCloseTimer);
+  popupPointerInside = false;
+  popupFocusInside = false;
+  popupPinned = false;
+  dismissPopupPointer = false;
+  dismissPopupFocus = false;
+  updateLogicPopupState();
 });
 
 window.addEventListener(
@@ -125,11 +181,93 @@ window.addEventListener(
       resizeFrame = window.requestAnimationFrame(updateArtMapBounds);
     }
     scheduleProximityUpdate();
+    if (logicArea.classList.contains("is-popup-open")) {
+      window.requestAnimationFrame(updateLogicPopupPosition);
+    }
   },
   { passive: true },
 );
 
 updateArtMapBounds();
+
+logicArea.addEventListener("pointerenter", (event) => {
+  if (event.pointerType === "touch") {
+    return;
+  }
+  window.clearTimeout(popupPointerCloseTimer);
+  popupPointerInside = true;
+  dismissPopupPointer = false;
+  updateLogicPopupState();
+});
+
+logicArea.addEventListener("pointerleave", (event) => {
+  if (logicArea.contains(event.relatedTarget)) {
+    return;
+  }
+  popupPointerCloseTimer = window.setTimeout(() => {
+    popupPointerInside = false;
+    dismissPopupPointer = false;
+    updateLogicPopupState();
+  }, 280);
+});
+
+logicPopup.addEventListener("pointerenter", () => {
+  window.clearTimeout(popupPointerCloseTimer);
+});
+
+logicArea.addEventListener("focusin", () => {
+  if (!popupFocusInside) {
+    dismissPopupFocus = false;
+  }
+  popupFocusInside = true;
+  updateLogicPopupState();
+});
+
+logicArea.addEventListener("focusout", (event) => {
+  if (logicArea.contains(event.relatedTarget)) {
+    return;
+  }
+  popupFocusInside = false;
+  dismissPopupFocus = false;
+  updateLogicPopupState();
+});
+
+logicHotspot.addEventListener("click", () => {
+  popupPinned = !popupPinned;
+  dismissPopupPointer = false;
+  dismissPopupFocus = false;
+  updateLogicPopupState();
+});
+
+logicPopupClose.addEventListener("click", () => {
+  popupPinned = false;
+  dismissPopupPointer = popupPointerInside;
+  dismissPopupFocus = popupFocusInside;
+  updateLogicPopupState();
+  logicHotspot.focus({ preventScroll: true });
+});
+
+logicArea.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !logicArea.classList.contains("is-popup-open")) {
+    return;
+  }
+  event.preventDefault();
+  popupPinned = false;
+  dismissPopupPointer = popupPointerInside;
+  dismissPopupFocus = popupFocusInside;
+  updateLogicPopupState();
+  logicHotspot.focus({ preventScroll: true });
+});
+
+document.addEventListener("pointerdown", (event) => {
+  if (!logicArea.contains(event.target) && (popupPinned || popupPointerInside)) {
+    window.clearTimeout(popupPointerCloseTimer);
+    popupPinned = false;
+    popupPointerInside = false;
+    dismissPopupPointer = false;
+    updateLogicPopupState();
+  }
+});
 
 chicken.addEventListener("pointerenter", () => {
   chicken.classList.add("is-hovered");
