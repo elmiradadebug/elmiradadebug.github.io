@@ -275,6 +275,82 @@ body {
   margin: 0 0 .65em;
 }
 
+/* Reuse these paired image/text page classes for future book spreads. */
+.page__content--future-image {
+  display: grid;
+  place-items: center;
+  padding: 7% 7%;
+}
+
+.page__photo-mat {
+  box-sizing: border-box;
+  display: grid;
+  width: 82%;
+  height: 88%;
+  place-items: center;
+  margin: 0;
+  padding: 2.5%;
+  border: 1px solid rgb(112 75 37 / 42%);
+  background:
+    linear-gradient(145deg, rgb(251 241 213 / 96%), rgb(219 194 150 / 95%));
+  box-shadow:
+    0 5px 12px rgb(52 31 16 / 32%),
+    inset 0 0 0 2px rgb(255 249 228 / 65%);
+  transform: rotate(-1deg);
+}
+
+.page__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.page__content--future-text {
+  padding: 12% 5% 3%;
+}
+
+.future-story {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  color: #3b2412;
+  font-size: clamp(10px, 1.7cqw, 18px);
+  line-height: 1.4;
+  scrollbar-color: rgb(92 59 27 / 70%) transparent;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+
+.future-story::-webkit-scrollbar {
+  width: 3px;
+}
+
+.future-story::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgb(92 59 27 / 70%);
+}
+
+.future-story h2 {
+  margin: 0 0 .32em;
+  color: #70451f;
+  font-family: "IM Fell English", "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(15px, 2.1cqw, 24px);
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.future-story .ornamental-divider {
+  margin-bottom: .7em;
+}
+
+.future-story p {
+  margin: 0 0 .6em;
+}
+
 .library-ribbon {
   position: absolute;
   z-index: 10;

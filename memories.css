@@ -1,0 +1,90 @@
+.memories-page {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgb(113 82 159 / 33%), transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgb(57 49 103 / 32%), transparent 56%),
+    #100b20;
+  color: #f7edff;
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.memories-page::before {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 17% 23%, rgb(234 208 255 / 48%) 0 1px, transparent 2px),
+    radial-gradient(circle at 79% 31%, rgb(234 208 255 / 38%) 0 1px, transparent 2px),
+    radial-gradient(circle at 67% 77%, rgb(234 208 255 / 40%) 0 1px, transparent 2px),
+    radial-gradient(circle at 31% 83%, rgb(234 208 255 / 35%) 0 1px, transparent 2px);
+  content: "";
+  pointer-events: none;
+}
+
+.memories-page__content {
+  position: relative;
+  width: min(620px, calc(100vw - 40px));
+  padding: clamp(24px, 6vw, 56px);
+  border: 1px solid rgb(219 191 251 / 25%);
+  background: linear-gradient(145deg, rgb(36 24 57 / 70%), rgb(19 14 35 / 78%));
+  box-shadow:
+    0 25px 80px rgb(3 1 11 / 42%),
+    inset 0 0 45px rgb(192 154 235 / 5%);
+  text-align: center;
+}
+
+.memories-page__eyebrow {
+  margin: 0 0 14px;
+  color: #cfb8e9;
+  font-size: clamp(13px, 2vw, 16px);
+  font-style: italic;
+  letter-spacing: .1em;
+}
+
+.memories-page__content h1 {
+  margin: 0;
+  font-size: clamp(30px, 6vw, 52px);
+  font-weight: 400;
+  text-shadow: 0 0 24px rgb(198 157 255 / 35%);
+}
+
+.memories-page__placeholder {
+  margin: 22px 0 0;
+  color: rgb(244 233 255 / 75%);
+  font-size: clamp(14px, 2vw, 18px);
+  font-style: italic;
+}
+
+.memories-page__back {
+  position: absolute;
+  z-index: 1;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid rgb(224 194 255 / 35%);
+  background: rgb(21 14 39 / 62%);
+  color: #f5eaff;
+  font-size: 14px;
+  text-decoration: none;
+  transition:
+    border-color .2s ease,
+    background-color .2s ease;
+}
+
+.memories-page__back:hover,
+.memories-page__back:focus-visible {
+  border-color: rgb(235 213 255 / 80%);
+  background: rgb(39 25 66 / 82%);
+  outline: 2px solid rgb(235 213 255 / 70%);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memories-page__back {
+    transition-duration: .01ms;
+  }
+}

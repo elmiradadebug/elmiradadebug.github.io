@@ -1321,3 +1321,21 @@ function reportImageError(image, message) {
 reportImageError(libraryImage, "The library image could not be loaded.");
 
 renderOpening(0);
+
+if (new URLSearchParams(window.location.search).get("view") === "library") {
+  intro.classList.add("is-leaving");
+  intro.setAttribute("aria-hidden", "true");
+  intro.setAttribute("aria-disabled", "true");
+  introBackdrop.classList.add("is-revealing");
+  library.classList.add("is-visible");
+  library.setAttribute("aria-hidden", "false");
+  worldHint.setAttribute("aria-hidden", "true");
+  document.querySelector(".library__caption").setAttribute("aria-hidden", "true");
+  document.querySelector(".game-instructions").setAttribute("aria-hidden", "true");
+  world.style.opacity = "1";
+  world.style.zIndex = "5";
+  world.style.pointerEvents = "auto";
+  world.setAttribute("aria-hidden", "false");
+  navigationOverlay.classList.add("is-open");
+  navigationOverlay.setAttribute("aria-hidden", "false");
+}

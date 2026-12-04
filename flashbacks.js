@@ -3,8 +3,73 @@ const BASE_DURATION = 18;
 const REFERENCE_FPS = 7.14;
 const SPEED_MULTIPLIER = 1;
 const MANUAL_GIF_FPS_OVERRIDE = null;
+const INCORRECT_CARD_DURATION_MS = 850;
+const SUCCESS_TRANSITION_MS = 1850;
 const GIF_SOURCE =
   "images/Q%C4%B1rm%C4%B1z%C4%B1sa%C3%A7l%C4%B1%20q%C4%B1z%C4%B1n%20d%C3%BC%C5%9Fm%C9%99%20animasiyas%C4%B1.gif";
+const MEMORY_CARDS = [
+  {
+    image: "images/memory-card-1.png",
+    alt: "A Polaroid of a sunset over the sea",
+    x: 15,
+    y: 31,
+    tilt: -12,
+    delay: 0.15,
+    drift: -9,
+    duration: 5.2,
+  },
+  {
+    image: "images/memory-card-2.png",
+    alt: "A Polaroid of a bouquet tied with a purple ribbon",
+    x: 85,
+    y: 31,
+    tilt: 12,
+    delay: 0.5,
+    drift: 8,
+    duration: 5.8,
+  },
+  {
+    image: "images/memory-card-3.png",
+    alt: "A Polaroid of a crescent moon in a cloudy night sky",
+    x: 15,
+    y: 69,
+    tilt: 9,
+    delay: 0.85,
+    drift: -7,
+    duration: 5.5,
+  },
+  {
+    image: "images/memory-card-4.png",
+    alt: "A Polaroid of a cat looking out of a window",
+    x: 85,
+    y: 69,
+    tilt: -9,
+    delay: 1.2,
+    drift: 10,
+    duration: 6.1,
+    correct: true,
+  },
+  {
+    image: "images/memory-card-5.png",
+    alt: "A Polaroid of a city skyline at dusk",
+    x: 27,
+    y: 15,
+    tilt: 8,
+    delay: 1.5,
+    drift: 7,
+    duration: 5.7,
+  },
+  {
+    image: "images/memory-card-6.png",
+    alt: "A Polaroid of flowers in a sunlit room",
+    x: 73,
+    y: 85,
+    tilt: -11,
+    delay: 1.85,
+    drift: -8,
+    duration: 6.3,
+  },
+];
 const PARTICLE_POSITIONS = [
   [7, 9, 2, 4.2, 0.1],
   [19, 31, 3, 5.1, 1.4],
@@ -29,6 +94,9 @@ const PARTICLE_POSITIONS = [
 const flashbacks = document.querySelector("#flashbacks");
 const statusMessage = document.querySelector("#flashbacks-status");
 const particleBanks = document.querySelectorAll(".flashbacks-particle-bank");
+const memoryLayer = document.querySelector("#memory-layer");
+let remainingCards = MEMORY_CARDS.length;
+let gameFinished = false;
 
 function createParticles() {
   for (const bank of particleBanks) {
@@ -43,6 +111,94 @@ function createParticles() {
       bank.append(particle);
     }
   }
+}
+
+function createMemoryCards() {
+  const correctCount = MEMORY_CARDS.filter((card) => card.correct).length;
+  if (MEMORY_CARDS.length !== 6 || correctCount !== 1) {
+    throw new Error("The memory game requires six cards and exactly one answer.");
+  }
+
+  for (const [index, card] of MEMORY_CARDS.entries()) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "flashbacks-card";
+    button.dataset.cardIndex = String(index);
+    button.setAttribute("aria-label", card.alt);
+    button.style.setProperty("--card-x", `${card.x}%`);
+    button.style.setProperty("--card-y", `${card.y}%`);
+    button.style.setProperty("--card-tilt", `${card.tilt}deg`);
+    button.style.setProperty("--card-delay", `${card.delay}s`);
+    button.style.setProperty("--card-drift", `${card.drift}px`);
+    button.style.setProperty("--card-float-duration", `${card.duration}s`);
+
+    const image = document.createElement("img");
+    image.className = "flashbacks-card__art";
+    image.src = card.image;
+    image.alt = "";
+    image.draggable = false;
+    button.append(image);
+
+    const dust = document.createElement("span");
+    dust.className = "flashbacks-card__dust";
+    dust.setAttribute("aria-hidden", "true");
+    for (let particleIndex = 0; particleIndex < 12; particleIndex += 1) {
+      const particle = document.createElement("i");
+      particle.style.setProperty("--dust-angle", `${particleIndex * 30}deg`);
+      dust.append(particle);
+    }
+    button.append(dust);
+    button.addEventListener("click", () => selectMemoryCard(button, card));
+    memoryLayer.append(button);
+  }
+}
+
+function selectMemoryCard(button, card) {
+  if (gameFinished || button.disabled) {
+    return;
+  }
+
+  button.disabled = true;
+  flashbacks.classList.add("has-interacted");
+
+  if (!card.correct) {
+    button.classList.add("is-disintegrating");
+    remainingCards -= 1;
+    statusMessage.hidden = false;
+    statusMessage.textContent = `A fragment dissolves into the current. ${remainingCards} ${
+      remainingCards === 1 ? "fragment remains" : "fragments remain"
+    }.`;
+    window.setTimeout(() => button.remove(), INCORRECT_CARD_DURATION_MS);
+    return;
+  }
+
+  gameFinished = true;
+  const bounds = button.getBoundingClientRect();
+  button.style.setProperty(
+    "--success-x",
+    `${window.innerWidth / 2 - (bounds.left + bounds.width / 2)}px`,
+  );
+  button.style.setProperty(
+    "--success-y",
+    `${window.innerHeight / 2 - (bounds.top + bounds.height / 2)}px`,
+  );
+  button.classList.add("is-correct-selection");
+  for (const otherCard of memoryLayer.querySelectorAll(
+    ".flashbacks-card:not(.is-correct-selection)",
+  )) {
+    otherCard.disabled = true;
+    otherCard.classList.add("is-fading");
+  }
+  flashbacks.classList.add("is-portal-opening");
+  statusMessage.hidden = false;
+  statusMessage.textContent = "The memory draws you into its light...";
+
+  const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? 350
+    : SUCCESS_TRANSITION_MS;
+  window.setTimeout(() => {
+    window.location.assign("memories.html");
+  }, delay);
 }
 
 function skipSubBlocks(bytes, start) {
@@ -137,15 +293,112 @@ function readAverageGifFrameDelay(buffer) {
     averageDelaySeconds,
     fps: 1 / averageDelaySeconds,
     frameCount: frameDelays.length,
+    frameDelaysSeconds: frameDelays.map((delay) => delay / 100),
   };
 }
 
-async function detectGifSpeed() {
+async function loadGifData() {
   const response = await fetch(GIF_SOURCE);
   if (!response.ok) {
     throw new Error(`Could not fetch falling GIF (${response.status}).`);
   }
-  return readAverageGifFrameDelay(await response.arrayBuffer());
+  const buffer = await response.arrayBuffer();
+  return { buffer, timing: readAverageGifFrameDelay(buffer) };
+}
+
+async function decodeGifFrames(buffer, frameDelaysSeconds) {
+  if (typeof ImageDecoder !== "function") {
+    throw new Error("This browser does not support animated GIF frame decoding.");
+  }
+
+  const decoder = new ImageDecoder({ data: buffer, type: "image/gif" });
+  const frames = [];
+  try {
+    await decoder.tracks.ready;
+    const frameCount = decoder.tracks.selectedTrack?.frameCount;
+    if (!frameCount || frameCount !== frameDelaysSeconds.length) {
+      throw new Error("The GIF decoder returned an unexpected frame count.");
+    }
+
+    for (let index = 0; index < frameCount; index += 1) {
+      const { image } = await decoder.decode({
+        frameIndex: index,
+        completeFramesOnly: true,
+      });
+      try {
+        const bitmap = await createImageBitmap(image);
+        const durationMs = Number.isFinite(image.duration)
+          ? image.duration / 1000
+          : frameDelaysSeconds[index] * 1000;
+        frames.push({ bitmap, durationMs });
+      } finally {
+        image.close();
+      }
+    }
+    return frames;
+  } catch (error) {
+    for (const { bitmap } of frames) {
+      bitmap.close();
+    }
+    throw error;
+  } finally {
+    decoder.close();
+  }
+}
+
+function startPingPongCharacter(frames) {
+  if (frames.length < 2) {
+    throw new Error("The falling GIF needs at least two frames to reverse.");
+  }
+
+  const frameOrder = Array.from({ length: frames.length }, (_, index) => index);
+  for (let index = frames.length - 2; index > 0; index -= 1) {
+    frameOrder.push(index);
+  }
+  const cycleDurationMs = frameOrder.reduce(
+    (total, index) => total + frames[index].durationMs,
+    0,
+  );
+  if (!Number.isFinite(cycleDurationMs) || cycleDurationMs <= 0) {
+    throw new Error("The falling GIF has no usable frame duration.");
+  }
+
+  const image = document.querySelector(".flashbacks-character");
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d", { alpha: true });
+  if (!context) {
+    throw new Error("Could not create the falling character canvas.");
+  }
+
+  canvas.className = image.className;
+  canvas.width = frames[0].bitmap.width;
+  canvas.height = frames[0].bitmap.height;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", image.alt);
+  image.replaceWith(canvas);
+
+  const startTime = performance.now();
+  let previousFrame = -1;
+  function drawFrame(now) {
+    let remainingMs = (now - startTime) % cycleDurationMs;
+    let orderIndex = 0;
+    while (
+      orderIndex < frameOrder.length - 1 &&
+      remainingMs >= frames[frameOrder[orderIndex]].durationMs
+    ) {
+      remainingMs -= frames[frameOrder[orderIndex]].durationMs;
+      orderIndex += 1;
+    }
+
+    const frameIndex = frameOrder[orderIndex];
+    if (frameIndex !== previousFrame) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(frames[frameIndex].bitmap, 0, 0);
+      previousFrame = frameIndex;
+    }
+    requestAnimationFrame(drawFrame);
+  }
+  requestAnimationFrame(drawFrame);
 }
 
 function startFall(gifFps) {
@@ -160,16 +413,29 @@ function startFall(gifFps) {
 
 async function initializeFlashbacks() {
   createParticles();
+  createMemoryCards();
 
   let gifFps = MANUAL_GIF_FPS_OVERRIDE;
-  if (gifFps === null) {
-    try {
-      const timing = await detectGifSpeed();
+  try {
+    const { buffer, timing } = await loadGifData();
+    if (gifFps === null) {
       gifFps = timing.fps;
-      flashbacks.dataset.gifFps = gifFps.toFixed(2);
-      flashbacks.dataset.gifFrames = String(timing.frameCount);
+    }
+    flashbacks.dataset.gifFps = timing.fps.toFixed(2);
+    flashbacks.dataset.gifFrames = String(timing.frameCount);
+
+    try {
+      const frames = await decodeGifFrames(buffer, timing.frameDelaysSeconds);
+      startPingPongCharacter(frames);
     } catch (error) {
-      console.error("Could not detect falling GIF timing.", error);
+      console.error("Could not prepare ping-pong GIF playback.", error);
+      statusMessage.hidden = false;
+      statusMessage.textContent =
+        "Ping-pong playback is unavailable in this browser; using the original GIF loop.";
+    }
+  } catch (error) {
+    console.error("Could not read falling GIF timing.", error);
+    if (gifFps === null) {
       gifFps = REFERENCE_FPS;
       statusMessage.hidden = false;
       statusMessage.textContent =

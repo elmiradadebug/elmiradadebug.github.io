@@ -15,15 +15,22 @@
       fetchpriority="high"
     />
     <link
+      rel="preload"
+      as="image"
+      href="images/WhatsApp%20Image%202026-12-04%20at%2022.02.02.jpeg"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="about.css?v=10" />
+    <link rel="stylesheet" href="skills.css?v=3" />
     <script
       src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"
       defer
     ></script>
     <script src="about.js?v=10" defer></script>
+    <script src="skills.js?v=3" defer></script>
   </head>
   <body>
     <main class="about-page" aria-label="About Elmira">
@@ -57,19 +64,86 @@
               </div>
             </section>
 
-            <section class="page page--left page--empty" data-density="soft" aria-label="Empty page 3">
-              <div class="page__content page__content--empty"></div>
+            <section class="page page--left page--future-image" data-density="soft" aria-label="About Me photo">
+              <div class="page__content page__content--future-image">
+                <figure class="page__photo-mat">
+                  <img
+                    class="page__photo"
+                    src="images/WhatsApp%20Image%202026-12-04%20at%2022.02.02.jpeg"
+                    alt="Elmira sitting outdoors on a bench"
+                    draggable="false"
+                  />
+                </figure>
+              </div>
             </section>
-            <section class="page page--right page--empty" data-density="soft" aria-label="Empty page 4">
-              <div class="page__content page__content--empty"></div>
+            <section class="page page--right page--future-text" data-density="soft" aria-label="About Me biography">
+              <div class="page__content page__content--future-text">
+                <article class="future-story">
+                  <h2>My Path to ADA</h2>
+                  <div class="ornamental-divider" aria-hidden="true"><span></span></div>
+                  <p>
+                    I was admitted to ADA University with a score of 658.6 in
+                    the national university entrance examination, choosing
+                    Mathematics as my major.
+                  </p>
+                  <p>
+                    My decision to study at ADA was driven by its
+                    interdisciplinary approach to Mathematics. I was looking
+                    for a field that went beyond theoretical concepts and
+                    connected mathematical thinking with technology. Since I
+                    have always been interested in technology, discovering that
+                    Mathematics at ADA offered an opportunity to explore both
+                    fields made the program particularly appealing to me.
+                  </p>
+                  <p>
+                    Although my main goal was to become a mathematics teacher,
+                    ADA's broad approach to the subject changed my perspective.
+                    I began to see Mathematics not simply as an academic
+                    discipline, but as a foundation for understanding,
+                    exploring, and contributing to the world of technology.
+                  </p>
+                </article>
+              </div>
             </section>
-            <section class="page page--left page--empty" data-density="soft" aria-label="Empty page 5">
-              <div class="page__content page__content--empty"></div>
+            <section class="page page--left page--skill-map" data-density="soft" aria-label="The Skill Constellation, left page">
+              <div class="page__content page__content--skills">
+                <section class="skill-map skill-map--left" data-skill-page="left" aria-labelledby="skill-universe-title">
+                  <h1 class="skill-map__sr-only" id="skill-universe-title">ELMIRA'S SKILL UNIVERSE</h1>
+                  <p class="skill-map__title-part skill-map__title-part--left" aria-hidden="true">ELMIRA'S SKILL</p>
+                  <svg class="skill-map__threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="skill-map__thread" d="M24 24 C40 12 60 11 75 22" />
+                    <path class="skill-map__thread" d="M75 22 C77 43 57 66 40 78" />
+                    <path class="skill-map__thread" d="M40 78 C18 69 11 45 24 24" />
+                    <path class="skill-map__thread" d="M75 22 C88 28 95 43 100 52" />
+                    <path class="skill-map__thread" d="M40 78 C66 82 88 68 100 52" />
+                    <circle class="skill-map__spine-light" cx="100" cy="52" r="1.1" />
+                  </svg>
+                  <div class="skill-map__nodes"></div>
+                  <p class="skill-map__hint">Choose a star to uncover its skills</p>
+                </section>
+              </div>
+            </section>
+            <section class="page page--right page--skill-map" data-density="soft" aria-label="The Skill Constellation, right page">
+              <div class="page__content page__content--skills">
+                <section class="skill-map skill-map--right" data-skill-page="right" aria-label="The Skill Constellation">
+                  <p class="skill-map__title-part skill-map__title-part--right" aria-hidden="true">UNIVERSE</p>
+                  <svg class="skill-map__threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="skill-map__thread" d="M0 52 C7 60 15 73 23 78" />
+                    <path class="skill-map__thread" d="M23 78 C42 72 54 39 68 22" />
+                    <path class="skill-map__thread" d="M68 22 C88 31 91 59 65 78" />
+                    <path class="skill-map__thread" d="M65 78 C43 79 28 80 23 78" />
+                    <path class="skill-map__thread" d="M0 52 C24 44 47 62 65 78" />
+                    <circle class="skill-map__spine-light" cx="0" cy="52" r="1.1" />
+                  </svg>
+                  <div class="skill-map__nodes"></div>
+                  <p class="skill-map__hint">Six lights, woven into one path</p>
+                </section>
+              </div>
             </section>
           </div>
         </div>
 
-        <a class="library-ribbon" href="index.html" aria-label="Back to the library">
+        <a class="library-ribbon" href="index.html?view=library" aria-label="Back to the library">
           <span aria-hidden="true">←</span> Back to the library
         </a>
       </div>

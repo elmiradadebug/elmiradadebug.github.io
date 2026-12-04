@@ -179,6 +179,152 @@ body {
   position: absolute;
   z-index: 3;
   inset: 0;
+  pointer-events: none;
+}
+
+.flashbacks-card {
+  position: absolute;
+  top: var(--card-y);
+  left: var(--card-x);
+  display: block;
+  width: clamp(76px, 8.2vw, 126px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate3d(-50%, -50%, 0) rotate(var(--card-tilt));
+  transform-origin: center;
+  -webkit-tap-highlight-color: transparent;
+  animation: flashbacks-card-arrive .95s cubic-bezier(.2, .75, .25, 1)
+    var(--card-delay) both;
+  will-change: transform, opacity;
+}
+
+.flashbacks-card__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 14px rgb(7 3 19 / 45%));
+  user-select: none;
+  animation: flashbacks-card-drift var(--card-float-duration) ease-in-out
+    var(--card-delay) infinite alternate;
+  will-change: transform;
+}
+
+.flashbacks-card:hover:not(:disabled),
+.flashbacks-card:focus-visible {
+  z-index: 4;
+  outline: none;
+}
+
+.flashbacks-card:hover:not(:disabled) .flashbacks-card__art,
+.flashbacks-card:focus-visible .flashbacks-card__art {
+  filter:
+    drop-shadow(0 0 9px rgb(230 192 255 / 68%))
+    drop-shadow(0 8px 14px rgb(7 3 19 / 45%));
+}
+
+.flashbacks-card:focus-visible {
+  border-radius: 4px;
+}
+
+.flashbacks-card:disabled {
+  cursor: default;
+}
+
+.flashbacks-card__dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.flashbacks-card__dust i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #f2d8ff;
+  box-shadow: 0 0 8px 2px rgb(203 155 255 / 88%);
+  opacity: 0;
+}
+
+.flashbacks-card.is-disintegrating .flashbacks-card__art {
+  animation: flashbacks-card-flash .85s ease-out both;
+}
+
+.flashbacks-card.is-disintegrating .flashbacks-card__dust i {
+  animation: flashbacks-card-dust .72s ease-out calc(var(--dust-index) * 18ms) both;
+}
+
+.flashbacks-card.is-fading {
+  z-index: 3;
+  animation: flashbacks-card-fade .78s ease-in both;
+}
+
+.flashbacks-card.is-correct-selection {
+  z-index: 6;
+  animation: flashbacks-card-success 1.5s cubic-bezier(.2, .76, .2, 1) forwards;
+}
+
+.flashbacks-card.is-correct-selection .flashbacks-card__art {
+  animation: flashbacks-card-glow 1.5s ease-in-out infinite alternate;
+}
+
+.flashbacks-instructions {
+  position: absolute;
+  z-index: 4;
+  top: clamp(116px, 19svh, 190px);
+  left: 50%;
+  width: min(540px, calc(100vw - 32px));
+  color: #f5eaff;
+  font-family: "Playfair Display", Georgia, serif;
+  text-align: center;
+  text-shadow:
+    0 1px 8px rgb(10 5 24 / 95%),
+    0 0 16px rgb(163 126 222 / 48%);
+  opacity: 0;
+  transform: translate3d(-50%, 8px, 0);
+  animation: flashbacks-instructions 6.5s ease-in-out .2s both;
+  pointer-events: none;
+}
+
+.flashbacks-instructions p {
+  margin: 0;
+  font-size: clamp(14px, 1.55vw, 19px);
+  line-height: 1.5;
+}
+
+.flashbacks-instructions p + p {
+  margin-top: 3px;
+  color: rgb(236 219 255 / 86%);
+  font-size: clamp(12px, 1.25vw, 15px);
+  font-style: italic;
+}
+
+.flashbacks-page.has-interacted .flashbacks-instructions {
+  opacity: 0;
+  animation: none;
+  transition: opacity .35s ease;
+}
+
+.flashbacks-portal {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, rgb(231 196 255 / 94%) 0, rgb(177 128 238 / 65%) 8%, rgb(91 61 146 / 42%) 25%, transparent 57%);
+  opacity: 0;
+  transform: scale(.08);
+  pointer-events: none;
+}
+
+.flashbacks-page.is-portal-opening .flashbacks-portal {
+  animation: flashbacks-portal-open 1.85s cubic-bezier(.55, .02, .38, 1) forwards;
 }
 
 .flashbacks-character {
@@ -312,6 +458,146 @@ body {
   }
 }
 
+@keyframes flashbacks-card-arrive {
+  from {
+    opacity: 0;
+    transform:
+      translate3d(calc(-50% + var(--card-drift)), calc(-50% - 115svh), 0)
+      rotate(calc(var(--card-tilt) - 25deg));
+  }
+
+  72% {
+    opacity: 1;
+    transform:
+      translate3d(calc(-50% - 3px), calc(-50% + 9px), 0)
+      rotate(calc(var(--card-tilt) + 4deg));
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) rotate(var(--card-tilt));
+  }
+}
+
+@keyframes flashbacks-card-drift {
+  from {
+    transform: translate3d(0, -5px, 0) rotate(-2deg);
+  }
+
+  to {
+    transform: translate3d(var(--card-drift), 7px, 0) rotate(2deg);
+  }
+}
+
+@keyframes flashbacks-card-flash {
+  0% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px #fff);
+  }
+
+  28% {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 18px #f4dcff)
+      drop-shadow(0 0 28px rgb(183 130 255 / 90%));
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(.72) rotate(8deg);
+    filter: drop-shadow(0 0 22px rgb(218 168 255 / 85%));
+  }
+}
+
+@keyframes flashbacks-card-dust {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--dust-angle)) translateX(5px) scale(.2);
+  }
+
+  18% {
+    opacity: .95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--dust-angle) + 28deg))
+      translateX(clamp(32px, 5vw, 62px)) scale(.35);
+  }
+}
+
+@keyframes flashbacks-card-fade {
+  to {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(.72) rotate(12deg);
+  }
+}
+
+@keyframes flashbacks-card-success {
+  0% {
+    transform: translate3d(-50%, -50%, 0) rotate(var(--card-tilt)) scale(1);
+  }
+
+  28% {
+    filter: drop-shadow(0 0 22px rgb(246 221 255 / 96%));
+  }
+
+  100% {
+    transform:
+      translate3d(calc(-50% + var(--success-x)), calc(-50% + var(--success-y)), 0)
+      rotate(0deg) scale(1.75);
+    filter: drop-shadow(0 0 34px rgb(246 221 255 / 100%));
+  }
+}
+
+@keyframes flashbacks-card-glow {
+  from {
+    filter:
+      drop-shadow(0 0 12px rgb(233 204 255 / 84%))
+      drop-shadow(0 8px 14px rgb(7 3 19 / 45%));
+  }
+
+  to {
+    filter:
+      drop-shadow(0 0 28px rgb(252 233 255 / 100%))
+      drop-shadow(0 0 44px rgb(174 123 255 / 88%));
+  }
+}
+
+@keyframes flashbacks-instructions {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 8px, 0);
+  }
+
+  10%,
+  74% {
+    opacity: .96;
+    transform: translate3d(-50%, 0, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -4px, 0);
+  }
+}
+
+@keyframes flashbacks-portal-open {
+  0% {
+    opacity: 0;
+    transform: scale(.08);
+  }
+
+  20% {
+    opacity: .84;
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(2.4);
+  }
+}
+
 @keyframes flashbacks-arrive {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -332,6 +618,34 @@ body {
     top: 13svh;
     font-size: clamp(17px, 5vw, 25px);
     letter-spacing: .14em;
+  }
+
+  .flashbacks-card {
+    width: clamp(58px, 17vw, 78px);
+  }
+
+  .flashbacks-card:nth-child(1),
+  .flashbacks-card:nth-child(3) {
+    left: 12%;
+  }
+
+  .flashbacks-card:nth-child(2),
+  .flashbacks-card:nth-child(4) {
+    left: 88%;
+  }
+
+  .flashbacks-card:nth-child(5) {
+    left: 23%;
+    top: 16%;
+  }
+
+  .flashbacks-card:nth-child(6) {
+    left: 77%;
+    top: 84%;
+  }
+
+  .flashbacks-instructions {
+    top: 21svh;
   }
 
   .flashbacks-fog-track {
@@ -356,6 +670,30 @@ body {
 
   .flashbacks-title {
     animation-duration: 2.4s;
+  }
+
+  .flashbacks-card {
+    animation: none;
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) rotate(var(--card-tilt));
+  }
+
+  .flashbacks-card__art {
+    animation: none;
+  }
+
+  .flashbacks-instructions {
+    animation-duration: .01ms;
+    animation-delay: 0s;
+  }
+
+  .flashbacks-page.is-portal-opening .flashbacks-portal {
+    animation-duration: .35s;
+  }
+
+  .flashbacks-card.is-correct-selection,
+  .flashbacks-card.is-correct-selection .flashbacks-card__art {
+    animation-duration: .35s;
   }
 
   .flashbacks-home {
