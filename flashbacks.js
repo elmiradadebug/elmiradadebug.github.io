@@ -197,7 +197,14 @@ function selectMemoryCard(button, card) {
     ? 350
     : SUCCESS_TRANSITION_MS;
   window.setTimeout(() => {
-    window.location.assign("memories.html");
+    const returnState = new URLSearchParams(window.location.search).get(
+      "libraryReturn",
+    );
+    const memoriesUrl = new URL("memories.html", window.location.href);
+    if (returnState) {
+      memoriesUrl.searchParams.set("libraryReturn", returnState);
+    }
+    window.location.assign(memoriesUrl.href);
   }, delay);
 }
 

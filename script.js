@@ -41,12 +41,11 @@ const SCENES = [
   { background: NAVIGATION_IMAGE, length: 1 },
 ];
 const MAIN_PAGE_SCENE_INDEX = 1;
-// Let the seated pose sequence finish before enabling game controls.
-const GAME_READY_DELAY_MS = 15000;
 // Start the reveal after 340ms, about 45% sooner than the former 620ms delay.
 const FINAL_HIT_REVEAL_DELAY_MS = 340;
 // Halve the pauses between landing poses without changing the pose artwork.
 const POSE_SEQUENCE_SPEED = 2;
+const FINAL_POSE_PAUSE_MS = 150;
 // Character stop positions inside the three visible illustrated doorways.
 const PAGE_DESTINATIONS = {
   about: { x: 0.29, y: 0.77 },
@@ -776,7 +775,7 @@ async function prepareMovementAssets() {
   return assets;
 }
 
-async function enterGameMode() {
+async function enterGameMode(restoreState = null) {
   if (isGameReady) {
     return;
   }
@@ -799,11 +798,49 @@ async function enterGameMode() {
   world.setAttribute("aria-hidden", "false");
   navigationOverlay.classList.add("is-play-world");
   navigationOverlay.setAttribute("aria-hidden", "false");
-  worldX = sceneLayers[0].length * 0.5;
-  worldY = worldHeight * 0.8;
-  worldHint.classList.add("is-visible");
-  worldHint.setAttribute("aria-hidden", "false");
+  worldX = restoreState
+    ? restoreState.x * worldWidth
+    : sceneLayers[0].length * 0.5;
+  worldY = restoreState ? restoreState.y * worldHeight : worldHeight * 0.8;
+  if (restoreState) {
+    character.classList.add("is-visible", "is-restored");
+    character.classList.toggle("is-facing-left", restoreState.facingLeft);
+    character.dataset.walkFrame = String(restoreState.walkFrame);
+    walkedDistance = restoreState.walkedDistance;
+    previousWalkFrame = restoreState.walkFrame;
+    pressedDirections.clear();
+    restoreState.pressedDirections.forEach((direction) => {
+      pressedDirections.add(direction);
+    });
+    spaceHeld = restoreState.spaceHeld;
+    isTouchWalking = restoreState.isTouchWalking;
+    pointerTarget = restoreState.pointerTarget
+      ? {
+          x: restoreState.pointerTarget.x * worldWidth,
+          y: restoreState.pointerTarget.y * worldHeight,
+        }
+      : null;
+  }
+  worldHint.classList.toggle(
+    "is-visible",
+    !restoreState || restoreState.hintVisible,
+  );
+  worldHint.setAttribute(
+    "aria-hidden",
+    String(Boolean(restoreState && !restoreState.hintVisible)),
+  );
   updateWorldLayers();
+  if (restoreState && !restoreState.isWalking) {
+    const idleAnimation = gameIdlePose
+      .getAnimations()
+      .find((animation) => animation.animationName === "character-idle");
+    if (idleAnimation) {
+      idleAnimation.currentTime = restoreState.idleAnimationTime;
+    }
+  }
+  if (restoreState && restoreState.isWalking) {
+    setWalking(true);
+  }
   status.textContent =
     "Hold Space or touch and hold to walk right; use WASD or arrow keys to explore.";
 }
@@ -925,6 +962,33 @@ function beginJourney(link) {
     return;
   }
 
+  const idleAnimation = gameIdlePose
+    .getAnimations()
+    .find((animation) => animation.animationName === "character-idle");
+  const returnState = {
+    x: worldX / worldWidth,
+    y: worldY / worldHeight,
+    facingLeft: character.classList.contains("is-facing-left"),
+    walkFrame: Number(character.dataset.walkFrame || 0),
+    hintVisible: worldHint.classList.contains("is-visible"),
+    isWalking,
+    walkedDistance,
+    pressedDirections: [...pressedDirections],
+    spaceHeld,
+    isTouchWalking,
+    pointerTarget: pointerTarget
+      ? {
+          x: pointerTarget.x / worldWidth,
+          y: pointerTarget.y / worldHeight,
+        }
+      : null,
+    idleAnimationTime:
+      idleAnimation && Number.isFinite(idleAnimation.currentTime)
+        ? idleAnimation.currentTime
+        : 0,
+  };
+  const destinationUrl = new URL(link.href);
+  destinationUrl.searchParams.set("libraryReturn", JSON.stringify(returnState));
   setWalking(false);
   pressedDirections.clear();
   pointerTarget = null;
@@ -933,7 +997,7 @@ function beginJourney(link) {
     x: mainPageLayer.start + destination.x * mainPageLayer.length,
     y: destination.y * worldHeight,
   };
-  pendingPageUrl = link.href;
+  pendingPageUrl = destinationUrl.href;
   link.classList.add("is-selected");
   status.textContent = `The explorer is walking to the ${page} doorway.`;
   setWalking(true);
@@ -1059,6 +1123,7 @@ function playSeatedPerformance() {
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
+  const finalPoseDelay = (reducedMotion ? 3600 : 10500) / POSE_SEQUENCE_SPEED;
   const poses = [
     {
       number: 2,
@@ -1074,7 +1139,7 @@ function playSeatedPerformance() {
     },
     {
       number: 5,
-      delay: (reducedMotion ? 3600 : 10500) / POSE_SEQUENCE_SPEED,
+      delay: finalPoseDelay,
     },
   ];
 
@@ -1089,14 +1154,7 @@ function playSeatedPerformance() {
     () => {
       void enterGameMode();
     },
-    reducedMotion ? 5500 : GAME_READY_DELAY_MS,
-  );
-
-  window.setTimeout(
-    () => {
-      status.textContent = "The explorer is seated and ready to explore.";
-    },
-    reducedMotion ? 4600 : 11500,
+    finalPoseDelay + FINAL_POSE_PAUSE_MS,
   );
 }
 
@@ -1338,4 +1396,68 @@ if (new URLSearchParams(window.location.search).get("view") === "library") {
   world.setAttribute("aria-hidden", "false");
   navigationOverlay.classList.add("is-open");
   navigationOverlay.setAttribute("aria-hidden", "false");
+
+  const serializedReturnState = new URLSearchParams(window.location.search).get(
+    "libraryReturn",
+  );
+  if (serializedReturnState) {
+    try {
+      const savedState = JSON.parse(serializedReturnState);
+      const directions = ["left", "right", "up", "down"];
+      const savedPointerTarget = savedState.pointerTarget;
+      if (
+        Number.isFinite(savedState.x) &&
+        Number.isFinite(savedState.y) &&
+        savedState.x >= 0 &&
+        savedState.x <= 1 &&
+        savedState.y >= 0 &&
+        savedState.y <= 1 &&
+        typeof savedState.facingLeft === "boolean" &&
+        (savedState.walkFrame === 0 || savedState.walkFrame === 1) &&
+        typeof savedState.hintVisible === "boolean" &&
+        (savedState.isWalking === undefined ||
+          typeof savedState.isWalking === "boolean") &&
+        (savedState.walkedDistance === undefined ||
+          (Number.isFinite(savedState.walkedDistance) &&
+            savedState.walkedDistance >= 0)) &&
+        (savedState.pressedDirections === undefined ||
+          (Array.isArray(savedState.pressedDirections) &&
+            savedState.pressedDirections.every((direction) =>
+              directions.includes(direction),
+            ))) &&
+        (savedState.pointerTarget === undefined ||
+          savedPointerTarget === null ||
+          (Number.isFinite(savedPointerTarget.x) &&
+            savedPointerTarget.x >= 0 &&
+            savedPointerTarget.x <= 1 &&
+            Number.isFinite(savedPointerTarget.y) &&
+            savedPointerTarget.y >= 0 &&
+            savedPointerTarget.y <= 1)) &&
+        (savedState.idleAnimationTime === undefined ||
+          (Number.isFinite(savedState.idleAnimationTime) &&
+            savedState.idleAnimationTime >= 0)) &&
+        (savedState.spaceHeld === undefined ||
+          typeof savedState.spaceHeld === "boolean") &&
+        (savedState.isTouchWalking === undefined ||
+          typeof savedState.isTouchWalking === "boolean")
+      ) {
+        const returnState = {
+          ...savedState,
+          isWalking: savedState.isWalking === true,
+          walkedDistance: savedState.walkedDistance || 0,
+          pressedDirections: savedState.pressedDirections || [],
+          spaceHeld: savedState.spaceHeld === true,
+          isTouchWalking: savedState.isTouchWalking === true,
+          pointerTarget: savedPointerTarget || null,
+          idleAnimationTime: savedState.idleAnimationTime || 0,
+        };
+        void enterGameMode(returnState);
+      } else {
+        throw new Error("The saved Library return state is invalid.");
+      }
+    } catch (error) {
+      console.error("Could not restore the previous Library state.", error);
+      status.textContent = "The previous Library position could not be restored.";
+    }
+  }
 }

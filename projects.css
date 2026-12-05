@@ -214,6 +214,37 @@
   text-underline-offset: 3px;
 }
 
+.logic-gates-cue {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  padding: 3px 6px;
+  border: 1px solid rgb(232 201 126 / 62%);
+  border-radius: 2px;
+  background: rgb(30 19 29 / 84%);
+  box-shadow: 1px 1px 0 rgb(15 9 23 / 82%);
+  color: #ffedc5;
+  font: 700 clamp(8px, .78vw, 10px)/1 "Courier New", monospace;
+  letter-spacing: .08em;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 1px 1px #684a78;
+  transform: translateY(3px);
+  transition:
+    opacity 140ms steps(3, end),
+    transform 140ms steps(3, end);
+}
+
+.logic-gates-cue::before {
+  content: "CLICK";
+}
+
+.logic-gates-hotspot:hover .logic-gates-cue,
+.logic-gates-hotspot:focus-visible .logic-gates-cue {
+  opacity: .94;
+  transform: translateY(0);
+}
+
 .logic-gates-popup {
   position: fixed;
   z-index: 30;
@@ -378,8 +409,10 @@
   width: 2%;
   aspect-ratio: 1;
   border-radius: 50%;
-  opacity: 0;
-  transform: scale(.65);
+  opacity: .82;
+  transform: scale(.88);
+  animation: logic-gates-led-pulse 3.2s ease-in-out infinite;
+  animation-delay: var(--led-delay);
   transition:
     opacity 380ms ease var(--led-delay),
     transform 380ms ease var(--led-delay);
@@ -404,7 +437,9 @@
 .logic-gates-led::after {
   inset: -180%;
   background: radial-gradient(circle, var(--led-glow) 0 13%, transparent 73%);
-  opacity: 0;
+  opacity: .24;
+  animation: logic-gates-glow-pulse 3.2s ease-in-out infinite;
+  animation-delay: var(--flicker-delay);
   transition: opacity 380ms ease var(--led-delay);
 }
 
@@ -417,6 +452,11 @@
   opacity: .7;
   animation: logic-gates-flicker 2.8s steps(1, end) infinite;
   animation-delay: var(--flicker-delay);
+}
+
+.logic-gates-hotspot:hover .logic-gates-led,
+.logic-gates-hotspot:focus-visible .logic-gates-led {
+  filter: brightness(1.2) drop-shadow(0 0 4px var(--led-color));
 }
 
 .logic-gates-led--red {
@@ -454,6 +494,32 @@
 .projects-page.is-leaving {
   opacity: 0;
   visibility: hidden;
+}
+
+@keyframes logic-gates-led-pulse {
+  0%,
+  100% {
+    opacity: .68;
+    transform: scale(.84);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes logic-gates-glow-pulse {
+  0%,
+  100% {
+    opacity: .12;
+    transform: scale(.82);
+  }
+
+  50% {
+    opacity: .38;
+    transform: scale(1);
+  }
 }
 
 @keyframes logic-gates-flicker {
@@ -553,6 +619,7 @@
   }
 
   .logic-gates-label,
+  .logic-gates-cue,
   .logic-gates-led,
   .logic-gates-led::after,
   .projects-chicken::after,
@@ -563,6 +630,11 @@
   }
 
   .logic-gates-hotspot.is-active .logic-gates-led::after {
+    animation: none;
+  }
+
+  .logic-gates-led,
+  .logic-gates-led::after {
     animation: none;
   }
 
@@ -592,5 +664,14 @@
     content: "TAP";
     opacity: .9;
     transform: translate(-50%, 0);
+  }
+
+  .logic-gates-cue {
+    opacity: .9;
+    transform: translateY(0);
+  }
+
+  .logic-gates-cue::before {
+    content: "TAP";
   }
 }

@@ -334,6 +334,10 @@ body {
   opacity: 1;
 }
 
+.character.is-restored {
+  z-index: 6;
+}
+
 .character__pose {
   position: absolute;
   inset: 0;
