@@ -8,9 +8,26 @@ const logicArea = document.querySelector("#logic-gates-area");
 const logicHotspot = document.querySelector("#logic-gates-hotspot");
 const logicPopup = document.querySelector("#logic-gates-popup");
 const logicPopupClose = document.querySelector("#logic-gates-popup-close");
+const logicPopupButton = document.querySelector(
+  '[data-project-popup="logic-gates"]',
+);
 const chicken = document.querySelector("#projects-chicken");
 const chickenSound = document.querySelector("#chicken-sound");
 const chickenStatus = document.querySelector("#chicken-status");
+const projectPopupControls = [
+  {
+    trigger: document.querySelector("#hour-ai-hotspot"),
+    button: document.querySelector('[data-project-popup="hour-ai"]'),
+    popup: document.querySelector("#hour-ai-popup"),
+    closeButton: document.querySelector("#hour-ai-popup-close"),
+  },
+  {
+    trigger: document.querySelector("#robotics-hotspot"),
+    button: document.querySelector('[data-project-popup="robotics"]'),
+    popup: document.querySelector("#robotics-popup"),
+    closeButton: document.querySelector("#robotics-popup-close"),
+  },
+];
 let pointerPosition = null;
 let pointerActive = false;
 let touchActive = false;
@@ -23,6 +40,8 @@ let popupPinned = false;
 let dismissPopupPointer = false;
 let dismissPopupFocus = false;
 let popupPointerCloseTimer = 0;
+let openProjectPopup = null;
+let logicPopupReturnFocus = logicHotspot;
 
 function updateArtMapBounds() {
   resizeFrame = 0;
@@ -81,10 +100,43 @@ function updateLogicPopupState() {
 
   logicArea.classList.toggle("is-popup-open", isOpen);
   logicHotspot.setAttribute("aria-expanded", String(isOpen));
+  logicPopupButton.setAttribute("aria-expanded", String(isOpen));
   logicPopup.setAttribute("aria-hidden", String(!isOpen));
   if (isOpen) {
     updateLogicPopupPosition();
   }
+}
+
+function closeProjectPopup(returnFocus = false) {
+  if (!openProjectPopup) {
+    return;
+  }
+
+  openProjectPopup.popup.classList.remove("is-open");
+  openProjectPopup.popup.setAttribute("aria-hidden", "true");
+  openProjectPopup.trigger.setAttribute("aria-expanded", "false");
+  const previousPopup = openProjectPopup;
+  openProjectPopup = null;
+  if (returnFocus) {
+    previousPopup.trigger.focus({ preventScroll: true });
+  }
+}
+
+function showProjectPopup(control) {
+  closeProjectPopup();
+  window.clearTimeout(popupPointerCloseTimer);
+  popupPointerInside = false;
+  popupFocusInside = false;
+  popupPinned = false;
+  dismissPopupPointer = false;
+  dismissPopupFocus = false;
+  logicArea.classList.remove("is-popup-open");
+  logicHotspot.setAttribute("aria-expanded", "false");
+  logicPopup.setAttribute("aria-hidden", "true");
+  control.popup.classList.add("is-open");
+  control.popup.setAttribute("aria-hidden", "false");
+  control.trigger.setAttribute("aria-expanded", "true");
+  openProjectPopup = control;
 }
 
 function setHotspotActive() {
@@ -190,10 +242,63 @@ window.addEventListener(
 
 updateArtMapBounds();
 
+for (const control of projectPopupControls) {
+  control.trigger.addEventListener("click", () => {
+    if (openProjectPopup === control) {
+      closeProjectPopup(true);
+      return;
+    }
+    showProjectPopup(control);
+  });
+  control.closeButton.addEventListener("click", () => {
+    closeProjectPopup(true);
+  });
+  control.button.addEventListener("click", () => {
+    showProjectPopup(control);
+  });
+}
+
+logicPopupButton.addEventListener("click", () => {
+  closeProjectPopup();
+  logicPopupReturnFocus = logicPopupButton;
+  popupPinned = true;
+  dismissPopupPointer = false;
+  dismissPopupFocus = false;
+  updateLogicPopupState();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && openProjectPopup) {
+    event.preventDefault();
+    closeProjectPopup(true);
+  } else if (
+    event.key === "Escape" &&
+    logicArea.classList.contains("is-popup-open")
+  ) {
+    event.preventDefault();
+    popupPinned = false;
+    dismissPopupPointer = popupPointerInside;
+    dismissPopupFocus = popupFocusInside;
+    updateLogicPopupState();
+    logicPopupReturnFocus.focus({ preventScroll: true });
+  }
+});
+
+document.addEventListener("pointerdown", (event) => {
+  if (
+    openProjectPopup &&
+    !openProjectPopup.popup.contains(event.target) &&
+    !openProjectPopup.trigger.contains(event.target)
+  ) {
+    closeProjectPopup();
+  }
+});
+
 logicArea.addEventListener("pointerenter", (event) => {
   if (event.pointerType === "touch") {
     return;
   }
+  closeProjectPopup();
   window.clearTimeout(popupPointerCloseTimer);
   popupPointerInside = true;
   dismissPopupPointer = false;
@@ -233,6 +338,7 @@ logicArea.addEventListener("focusout", (event) => {
 });
 
 logicHotspot.addEventListener("click", () => {
+  logicPopupReturnFocus = logicHotspot;
   popupPinned = !popupPinned;
   dismissPopupPointer = false;
   dismissPopupFocus = false;
@@ -244,7 +350,7 @@ logicPopupClose.addEventListener("click", () => {
   dismissPopupPointer = popupPointerInside;
   dismissPopupFocus = popupFocusInside;
   updateLogicPopupState();
-  logicHotspot.focus({ preventScroll: true });
+  logicPopupReturnFocus.focus({ preventScroll: true });
 });
 
 logicArea.addEventListener("keydown", (event) => {

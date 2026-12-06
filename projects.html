@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#080807" />
     <title>Projects</title>
     <link rel="stylesheet" href="navigation.css?v=5" />
-    <link rel="stylesheet" href="projects.css?v=12" />
+    <link rel="stylesheet" href="projects.css?v=19" />
     <script src="navigation.js?v=3" defer></script>
-    <script src="projects.js?v=6" defer></script>
+    <script src="projects.js?v=9" defer></script>
   </head>
   <body>
     <main class="site-page projects-page">
@@ -21,6 +21,7 @@
           aria-pressed="false"
         >
           <span class="projects-chicken__motion">
+            <span class="projects-chicken__eyes" aria-hidden="true"></span>
             <img
               class="projects-chicken__sprite projects-chicken__normal"
               src="images/normal%20chichken.png"
@@ -66,6 +67,22 @@
               class="logic-gates-led logic-gates-led--blue"
               aria-hidden="true"
             ></span>
+            <span
+              class="logic-gates-led logic-gates-led--amber"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="logic-gates-led logic-gates-led--violet"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="logic-gates-led logic-gates-led--cyan"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="logic-gates-led logic-gates-led--white"
+              aria-hidden="true"
+            ></span>
           </button>
           <section
             class="logic-gates-popup"
@@ -103,7 +120,130 @@
             >Watch the Video <span aria-hidden="true">↗</span></a>
           </section>
         </div>
+        <span
+          class="projects-indicator projects-indicator--brain"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="projects-indicator projects-indicator--robot projects-indicator--robot-red"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="projects-indicator projects-indicator--robot projects-indicator--robot-green"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="projects-indicator projects-indicator--robot projects-indicator--robot-blue"
+          aria-hidden="true"
+        ></span>
+        <button
+          class="projects-object-hotspot projects-object-hotspot--brain"
+          id="hour-ai-hotspot"
+          type="button"
+          aria-label="Hour of AI project information"
+          aria-haspopup="dialog"
+          aria-controls="hour-ai-popup"
+          aria-expanded="false"
+        ></button>
+        <button
+          class="projects-object-hotspot projects-object-hotspot--robot"
+          id="robotics-hotspot"
+          type="button"
+          aria-label="Robotics project information"
+          aria-haspopup="dialog"
+          aria-controls="robotics-popup"
+          aria-expanded="false"
+        ></button>
+        <section
+          class="logic-gates-popup project-info-popup"
+          id="hour-ai-popup"
+          role="dialog"
+          aria-labelledby="hour-ai-popup-title"
+          aria-hidden="true"
+        >
+          <button
+            class="logic-gates-popup__close"
+            id="hour-ai-popup-close"
+            type="button"
+            aria-label="Close Hour of AI details"
+          >×</button>
+          <h2 id="hour-ai-popup-title">Hour of AI</h2>
+          <img
+            class="logic-gates-popup__image"
+            src="images/Hour%20of%20ai.jpeg"
+            alt="Students and mentors at the Hour of AI project in Sumgayit."
+            draggable="false"
+          />
+          <p class="logic-gates-popup__description">
+            During our Hour of AI project in Sumgayit, we introduced children
+            to artificial intelligence, algorithms, and basic coding concepts
+            through engaging learning activities
+          </p>
+          <a
+            class="logic-gates-popup__video"
+            href="https://youtu.be/rWBHDwbLexE?si=jHuq5VAyayjosrYI"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Watch the Video <span aria-hidden="true">↗</span></a>
+        </section>
+        <section
+          class="logic-gates-popup project-info-popup"
+          id="robotics-popup"
+          role="dialog"
+          aria-labelledby="robotics-popup-title"
+          aria-hidden="true"
+        >
+          <button
+            class="logic-gates-popup__close"
+            id="robotics-popup-close"
+            type="button"
+            aria-label="Close Robotics details"
+          >×</button>
+          <h2 id="robotics-popup-title">Robotics</h2>
+          <img
+            class="logic-gates-popup__image"
+            src="images/WhatsApp%20Image%202026-11-26%20at%2022.49.50.jpeg"
+            alt="A LEGO EV3 robot built by the project team."
+            draggable="false"
+          />
+          <p class="logic-gates-popup__description">
+            In our Robotics project, we worked with a LEGO EV3 robot and
+            programmed it to follow a specific path, exploring the basics of
+            robotics and programming.
+          </p>
+          <a
+            class="logic-gates-popup__video"
+            href="https://youtu.be/dhIV0F_9yXU?si=CBSS1KcdQ8eYtMLO"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Watch the Video <span aria-hidden="true">↗</span></a>
+        </section>
       </div>
+      <section class="projects-project-navigation" aria-label="Project details">
+        <p class="projects-instruction">
+          Explore the projects: click a glowing object or use the buttons below!
+        </p>
+        <nav class="projects-project-buttons" aria-label="Open project information">
+          <button
+            type="button"
+            data-project-popup="logic-gates"
+            aria-controls="logic-gates-popup"
+            aria-haspopup="dialog"
+          >Logic Gates</button>
+          <button
+            type="button"
+            data-project-popup="hour-ai"
+            aria-controls="hour-ai-popup"
+            aria-haspopup="dialog"
+          >Hour of AI</button>
+          <button
+            type="button"
+            data-project-popup="robotics"
+            aria-controls="robotics-popup"
+            aria-haspopup="dialog"
+          >Robotics</button>
+        </nav>
+      </section>
       <audio id="chicken-sound" preload="none" src="images/chicken.mp3"></audio>
       <span
         class="projects-visually-hidden"
