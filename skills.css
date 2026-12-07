@@ -324,13 +324,14 @@
 @media (max-width: 600px) {
   .skill-map {
     inset: 13% 1.5% 8%;
+    container-type: inline-size;
   }
 
   .skill-map__title-part {
     top: -16%;
     right: 0;
     left: auto;
-    font-size: clamp(12px, 5.4cqw, 17px);
+    font-size: clamp(8px, 2.8cqw, 26px);
     letter-spacing: .04em;
   }
 
@@ -340,34 +341,36 @@
   }
 
   .skill-map__trigger {
-    width: 58px;
-    min-height: 48px;
-    gap: 2px;
-    font-size: 9px;
+    width: min(58px, 28cqw);
+    min-height: 0;
+    aspect-ratio: 1;
+    gap: 1px;
+    font-size: clamp(7px, 5.5cqw, 16px);
     letter-spacing: 0;
   }
 
   .skill-map__trigger::before {
-    width: 32px;
-    height: 32px;
+    width: min(32px, 18cqw);
+    height: auto;
+    aspect-ratio: 1;
   }
 
   .skill-map__trigger svg {
-    width: 28px;
+    width: min(28px, 14cqw);
   }
 
   .skill-map__panel {
-    width: min(150px, 42cqw);
+    width: min(150px, 84cqw);
     max-height: min(75%, 180px);
     padding: 8px 9px;
-    font-size: 10px;
+    font-size: clamp(7px, 7cqw, 15px);
   }
 
   .skill-map__hint {
-    font-size: 10px;
+    font-size: clamp(7px, 5.5cqw, 14px);
     top: auto;
     bottom: 0;
-    line-height: .9;
+    line-height: 1.25;
   }
 }
 

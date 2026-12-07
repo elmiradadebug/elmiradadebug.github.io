@@ -47,18 +47,12 @@ function updateArtMapBounds() {
   resizeFrame = 0;
   const page = document.querySelector(".projects-page");
   const pageBounds = page.getBoundingClientRect();
-  const scaleToFit = pageBounds.width <= pageBounds.height;
-  const artScale = scaleToFit
-    ? Math.min(
-        pageBounds.width / PROJECT_ART_SIZE.width,
-        pageBounds.height / PROJECT_ART_SIZE.height,
-      )
-    : Math.max(
-        pageBounds.width / PROJECT_ART_SIZE.width,
-        pageBounds.height / PROJECT_ART_SIZE.height,
-      );
-  const artWidth = PROJECT_ART_SIZE.width * artScale;
-  const artHeight = PROJECT_ART_SIZE.height * artScale;
+  const coverScale = Math.max(
+    pageBounds.width / PROJECT_ART_SIZE.width,
+    pageBounds.height / PROJECT_ART_SIZE.height,
+  );
+  const artWidth = PROJECT_ART_SIZE.width * coverScale;
+  const artHeight = PROJECT_ART_SIZE.height * coverScale;
   const horizontalPosition =
     Number.parseFloat(
       getComputedStyle(page).getPropertyValue("--projects-art-align-x"),

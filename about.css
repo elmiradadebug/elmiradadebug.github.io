@@ -400,9 +400,25 @@ body {
 }
 
 @media (max-width: 600px) {
+  .page__content--portrait h1 {
+    font-size: 4.2cqw;
+  }
+
+  .biography {
+    font-size: clamp(7px, 1.55cqw, 17px);
+  }
+
+  .future-story {
+    font-size: clamp(7px, 1.7cqw, 18px);
+  }
+
+  .future-story h2 {
+    font-size: clamp(8px, 2.1cqw, 24px);
+  }
+
   .library-ribbon {
     min-width: 21cqw;
-    font-size: clamp(7px, 1.45cqw, 14px);
+    font-size: clamp(7px, 1.05cqw, 14px);
   }
 }
 
