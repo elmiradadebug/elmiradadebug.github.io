@@ -917,9 +917,9 @@
 }
 
 @media (max-aspect-ratio: 1/1) {
-  /* Keep the bottom-left electronics in view when a cover crop is portrait. */
   .projects-page {
-    --projects-art-align-x: 0%;
+    --projects-art-align-x: 50%;
+    background-size: contain;
   }
 }
 
