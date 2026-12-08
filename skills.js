@@ -73,6 +73,17 @@ const SKILL_AREAS = [
 
 const skillMaps = [...document.querySelectorAll(".skill-map[data-skill-page]")];
 const allSkillNodes = [];
+const mobileLayoutQuery = window.matchMedia("(max-width: 900px)");
+const mobileSkillBackdrop = document.createElement("button");
+let activeSkillEntry = null;
+let previousMobileLayout = mobileLayoutQuery.matches;
+
+mobileSkillBackdrop.className = "skill-map__backdrop";
+mobileSkillBackdrop.type = "button";
+mobileSkillBackdrop.setAttribute("aria-label", "Close skill details");
+mobileSkillBackdrop.hidden = true;
+document.body.append(mobileSkillBackdrop);
+
 const DESKTOP_THREADS = {
   left: [
     "M24 24 C40 12 60 11 75 22",
@@ -115,8 +126,19 @@ function closeSkillPanels(focusTrigger) {
     entry.node.classList.remove("is-open");
     entry.trigger.setAttribute("aria-expanded", "false");
     entry.panel.hidden = true;
+    if (entry.panel.dataset.mobilePortal === "true") {
+      delete entry.panel.dataset.mobilePortal;
+      entry.panel.classList.remove("is-mobile-open");
+      entry.panel.removeAttribute("aria-modal");
+      entry.panel.setAttribute("role", "region");
+      entry.panel.style.left = "";
+      entry.panel.style.top = "";
+      entry.map.append(entry.panel);
+    }
   }
   skillMaps.forEach((skillMap) => skillMap.classList.remove("has-open-panel"));
+  mobileSkillBackdrop.hidden = true;
+  activeSkillEntry = null;
   focusTrigger?.focus();
 }
 
@@ -263,7 +285,20 @@ for (const area of SKILL_AREAS) {
       trigger.setAttribute("aria-expanded", "true");
       panel.hidden = false;
       skillMaps.forEach((skillMap) => skillMap.classList.add("has-open-panel"));
-      positionSkillPanel(entry);
+      if (mobileLayoutQuery.matches) {
+        activeSkillEntry = entry;
+        panel.classList.add("is-mobile-open");
+        panel.dataset.mobilePortal = "true";
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+        panel.style.left = "";
+        panel.style.top = "";
+        mobileSkillBackdrop.hidden = false;
+        document.body.append(panel);
+        closeButton.focus();
+      } else {
+        positionSkillPanel(entry);
+      }
     }
   });
 
@@ -283,12 +318,30 @@ for (const area of SKILL_AREAS) {
   });
 }
 
+mobileSkillBackdrop.addEventListener("pointerdown", stopPageTurn);
+mobileSkillBackdrop.addEventListener("click", () => {
+  closeSkillPanels(activeSkillEntry?.trigger);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && activeSkillEntry) {
+    event.preventDefault();
+    closeSkillPanels(activeSkillEntry.trigger);
+  }
+});
+
 applySkillLayout();
 
 window.addEventListener("resize", () => {
+  const isMobileLayout = mobileLayoutQuery.matches;
+  if (isMobileLayout !== previousMobileLayout) {
+    closeSkillPanels();
+    previousMobileLayout = isMobileLayout;
+  }
+
   applySkillLayout();
   for (const entry of allSkillNodes) {
-    if (!entry.panel.hidden) {
+    if (!entry.panel.hidden && !entry.panel.classList.contains("is-mobile-open")) {
       positionSkillPanel(entry);
     }
   }

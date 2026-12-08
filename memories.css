@@ -133,6 +133,24 @@
   --memory-delay: 280ms;
 }
 
+.memory-card--seventh {
+  --memory-tilt: .6deg;
+  --memory-offset: 8px;
+  --memory-delay: 380ms;
+}
+
+.memory-card--eighth {
+  --memory-tilt: -1deg;
+  --memory-offset: -6px;
+  --memory-delay: 480ms;
+}
+
+.memory-card--ninth {
+  --memory-tilt: .8deg;
+  --memory-offset: 12px;
+  --memory-delay: 580ms;
+}
+
 .memory-card:hover {
   z-index: 2;
   box-shadow:
@@ -161,7 +179,8 @@
 }
 
 .memory-card--fifth .memory-card__image,
-.memory-card--sixth .memory-card__image {
+.memory-card--sixth .memory-card__image,
+.memory-card--seventh .memory-card__image {
   aspect-ratio: auto;
   object-fit: contain;
 }

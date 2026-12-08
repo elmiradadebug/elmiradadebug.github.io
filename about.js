@@ -31,6 +31,47 @@ const pageFlip = new St.PageFlip(flipbookElement, {
 
 pageFlip.loadFromHTML(document.querySelectorAll(".page"));
 
+const mobileTextQuery = window.matchMedia("(max-width: 900px)");
+
+function updateMobileTextFades() {
+  const mobileTextAreas = document.querySelectorAll(".biography, .future-story");
+  if (!mobileTextQuery.matches) {
+    mobileTextAreas.forEach((textArea) => {
+      textArea.parentElement.classList.remove("has-more-content", "is-at-bottom");
+    });
+    return;
+  }
+
+  mobileTextAreas.forEach((textArea) => {
+    const pageContent = textArea.parentElement;
+    if (!textArea.clientHeight) {
+      pageContent.classList.remove("has-more-content", "is-at-bottom");
+      return;
+    }
+
+    const hasMoreContent = textArea.scrollHeight > textArea.clientHeight + 1;
+    const isAtBottom =
+      textArea.scrollHeight - textArea.clientHeight - textArea.scrollTop <= 2;
+    pageContent.classList.toggle("has-more-content", hasMoreContent);
+    pageContent.classList.toggle("is-at-bottom", isAtBottom);
+  });
+}
+
+document.addEventListener("scroll", updateMobileTextFades, {
+  capture: true,
+  passive: true,
+});
+window.addEventListener("resize", updateMobileTextFades);
+window.requestAnimationFrame(updateMobileTextFades);
+pageFlip.on("flip", () => {
+  window.requestAnimationFrame(updateMobileTextFades);
+});
+pageFlip.on("changeState", (event) => {
+  if (event.data === "read") {
+    window.setTimeout(updateMobileTextFades, 100);
+  }
+});
+
 window.addEventListener("keydown", (event) => {
   if (
     event.key !== "ArrowRight" &&
