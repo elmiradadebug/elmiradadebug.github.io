@@ -2,19 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#080807" />
     <title>Projects</title>
     <link rel="stylesheet" href="navigation.css?v=5" />
-    <link rel="stylesheet" href="projects.css?v=19" />
+    <link rel="stylesheet" href="projects.css?v=20" />
     <script src="navigation.js?v=3" defer></script>
-    <script src="projects.js?v=9" defer></script>
+    <script src="projects.js?v=10" defer></script>
   </head>
   <body>
     <main class="site-page projects-page">
       <a class="github-link" href="https://github.com/elmiradadebug/elmiradadebug.github.io" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository" title="GitHub repository">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 .1.27 2.02 3.14 1.43.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.21 1.16-2.99-.12-.28-.5-1.42.11-2.95 0 0 .95-.3 3.05 1.14a10.6 10.6 0 0 1 5.56 0c2.1-1.43 3.05-1.14 3.05-1.14.61 1.53.23 2.67.11 2.95.72.78 1.16 1.77 1.16 2.99 0 4.3-2.62 5.24-5.11 5.51.4.35.75 1.03.75 2.08v3.09c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z" /></svg>
       </a>
+      <div class="projects-scene-viewport" id="projects-scene-viewport">
+      <div class="projects-scene" id="projects-scene">
       <div class="projects-art-map" id="projects-art-map">
         <button
           class="projects-chicken"
@@ -221,6 +223,9 @@
             rel="noopener noreferrer"
           >Watch the Video <span aria-hidden="true">↗</span></a>
         </section>
+      </div>
+      </div>
+      <p class="projects-swipe-hint" id="projects-swipe-hint" aria-hidden="true">&lt;- swipe to explore -&gt;</p>
       </div>
       <section class="projects-project-navigation" aria-label="Project details">
         <p class="projects-instruction">

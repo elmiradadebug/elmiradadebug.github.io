@@ -4,6 +4,9 @@ const PROJECT_ART_SIZE = { width: 1672, height: 941 };
 const LED_PROXIMITY_PX = 120;
 const CHICKEN_CLICK_ANIMATION_MS = 595;
 const logicMap = document.querySelector("#projects-art-map");
+const sceneViewport = document.querySelector("#projects-scene-viewport");
+const scene = document.querySelector("#projects-scene");
+const swipeHint = document.querySelector("#projects-swipe-hint");
 const logicArea = document.querySelector("#logic-gates-area");
 const logicHotspot = document.querySelector("#logic-gates-hotspot");
 const logicPopup = document.querySelector("#logic-gates-popup");
@@ -42,9 +45,55 @@ let dismissPopupFocus = false;
 let popupPointerCloseTimer = 0;
 let openProjectPopup = null;
 let logicPopupReturnFocus = logicHotspot;
+const mobileProjectsQuery = window.matchMedia("(max-width: 900px)");
+
+if (mobileProjectsQuery.matches) {
+  for (const popup of document.querySelectorAll(".logic-gates-popup")) {
+    const header = document.createElement("div");
+    header.className = "projects-popup-header";
+    const content = document.createElement("div");
+    content.className = "projects-popup-content";
+    for (const child of [...popup.children]) {
+      if (child.matches(".logic-gates-popup__close, .logic-gates-popup__eyebrow, h2")) {
+        header.append(child);
+      } else {
+        content.append(child);
+      }
+    }
+    popup.replaceChildren(header, content);
+  }
+  for (const popup of document.querySelectorAll(".logic-gates-popup")) {
+    document.querySelector(".projects-page").append(popup);
+  }
+}
+
+function scrollToProject(target) {
+  if (!mobileProjectsQuery.matches) return Promise.resolve();
+  const targetElement = document.querySelector(`#${target}`);
+  const viewportBounds = sceneViewport.getBoundingClientRect();
+  const targetBounds = targetElement.getBoundingClientRect();
+  const left = sceneViewport.scrollLeft + targetBounds.left - viewportBounds.left + targetBounds.width / 2 - sceneViewport.clientWidth / 2;
+  if (Math.abs(left - sceneViewport.scrollLeft) < 2) return Promise.resolve();
+  return new Promise((resolve) => {
+    const finish = () => {
+      window.clearTimeout(fallback);
+      resolve();
+    };
+    const fallback = window.setTimeout(finish, 500);
+    sceneViewport.addEventListener("scrollend", finish, { once: true });
+    sceneViewport.scrollTo({ left, behavior: "smooth" });
+  });
+}
 
 function updateArtMapBounds() {
   resizeFrame = 0;
+  if (mobileProjectsQuery.matches) {
+    logicMap.style.setProperty("--art-left", "0px");
+    logicMap.style.setProperty("--art-top", "0px");
+    logicMap.style.setProperty("--art-width", "100%");
+    logicMap.style.setProperty("--art-height", "100%");
+    return;
+  }
   const page = document.querySelector(".projects-page");
   const pageBounds = page.getBoundingClientRect();
   const coverScale = Math.max(
@@ -99,6 +148,7 @@ function updateLogicPopupState() {
     (popupFocusInside && !dismissPopupFocus);
 
   logicArea.classList.toggle("is-popup-open", isOpen);
+  logicPopup.classList.toggle("is-open", isOpen);
   logicHotspot.setAttribute("aria-expanded", String(isOpen));
   logicPopupButton.setAttribute("aria-expanded", String(isOpen));
   logicPopup.setAttribute("aria-hidden", String(!isOpen));
@@ -242,6 +292,13 @@ window.addEventListener(
 
 updateArtMapBounds();
 
+if (mobileProjectsQuery.matches) {
+  const logicBounds = logicHotspot.getBoundingClientRect();
+  sceneViewport.scrollLeft = Math.max(0, logicBounds.left - sceneViewport.clientWidth / 2 + logicBounds.width / 2);
+}
+window.setTimeout(() => swipeHint.classList.add("is-hidden"), 4000);
+sceneViewport.addEventListener("scroll", () => swipeHint.classList.add("is-hidden"), { passive: true });
+
 for (const control of projectPopupControls) {
   control.trigger.addEventListener("click", () => {
     if (openProjectPopup === control) {
@@ -253,12 +310,14 @@ for (const control of projectPopupControls) {
   control.closeButton.addEventListener("click", () => {
     closeProjectPopup(true);
   });
-  control.button.addEventListener("click", () => {
+  control.button.addEventListener("click", async () => {
+    await scrollToProject(control.trigger.id);
     showProjectPopup(control);
   });
 }
 
-logicPopupButton.addEventListener("click", () => {
+logicPopupButton.addEventListener("click", async () => {
+  await scrollToProject("logic-gates-hotspot");
   closeProjectPopup();
   logicPopupReturnFocus = logicPopupButton;
   popupPinned = true;
