@@ -185,6 +185,12 @@
   object-fit: contain;
 }
 
+.memory-card--seventh .memory-card__image {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center 15%;
+}
+
 .memory-card:hover .memory-card__image {
   filter: saturate(1.04) contrast(1.02);
   transform: scale(1.012);

@@ -244,7 +244,7 @@ body {
     padding: 0;
   }
 
-  .navigation-overlay.is-play-world .site-navigation__link {
+  .navigation-overlay.is-play-world .site-navigation .site-navigation__link {
     position: static;
     inset: auto;
     width: auto;

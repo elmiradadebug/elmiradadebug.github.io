@@ -256,6 +256,88 @@
   animation: chicken-excited-jump 574ms cubic-bezier(.2, .75, .3, 1) both;
 }
 
+.projects-chicken-instruction,
+.projects-chicken-group-label {
+  position: absolute;
+  z-index: 3;
+  left: 35%;
+  color: #ffedc5;
+  font: 700 clamp(10px, 1.05vw, 14px)/1.2 "Courier New", monospace;
+  text-shadow: 2px 2px #211429, 0 0 7px #160c1a;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.projects-chicken-instruction { top: 56%; transform: translateX(-5%); }
+.projects-chicken-group-label { top: 52%; opacity: 0; transform: translateY(4px); transition: opacity 180ms ease, transform 180ms ease; }
+.projects-chicken.is-egg-revealed ~ .projects-chicken-group-label { opacity: 1; transform: translateY(0); }
+.projects-chicken.is-egg-revealed .projects-chicken__eyes::before,
+.projects-chicken.is-egg-revealed .projects-chicken__eyes::after { animation-duration: 320ms; }
+.projects-chicken.is-egg-revealed .projects-chicken__motion { filter: drop-shadow(0 0 8px rgb(255 215 137 / 75%)); }
+
+.mafia-chase {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #171b19;
+  color: #f6dfad;
+  font-family: "Courier New", monospace;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 300ms ease, visibility 300ms;
+}
+.mafia-chase.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+.projects-page.is-mafia-chase-open > :not(.mafia-chase) { visibility: hidden; pointer-events: none; }
+.mafia-chase__header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 4px 10px; }
+.mafia-chase h1 { margin: 0; color: #f1cd7e; font-size: clamp(15px, 2.4vw, 25px); letter-spacing: .06em; }
+.mafia-chase__header p { margin: 4px 0 0; color: #c4ad85; font-size: 12px; }
+.mafia-chase__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.mafia-chase button { min-height: 40px; padding: 8px 12px; border: 1px solid #b89554; border-radius: 2px; background: #302b29; color: #ffe7b0; font: 700 12px "Courier New", monospace; cursor: pointer; touch-action: manipulation; }
+.mafia-chase button:focus-visible { outline: 2px solid #ffe7b0; outline-offset: 2px; }
+.mafia-chase__hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid #61513c; background: #222725; font-size: clamp(10px, 1.4vw, 14px); }
+.mafia-chase__hud button { flex: 0 0 auto; border-color: #dbbb73; background: linear-gradient(#76603c, #403428); box-shadow: 0 0 12px rgb(234 191 100 / 23%); color: #fff0c5; font-size: 13px; animation: mafia-catch-pulse 1s steps(2, end) infinite; }
+.mafia-chase__hud button:hover { background: #9a7440; }
+.mafia-chase__hud button[hidden] { display: none; }
+.mafia-chase__hud kbd { padding-left: 5px; color: #f3d58f; font: inherit; }
+.mafia-chase__stage { position: relative; min-height: 0; overflow: hidden; margin: 8px 0; border: 3px solid #594a3d; background: #293331; box-shadow: inset 0 0 30px #111; }
+.mafia-chase canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.mafia-chase__toast { position: absolute; left: 50%; bottom: 12px; max-width: calc(100% - 24px); padding: 9px 14px; border: 1px solid #c8a869; background: rgb(26 25 25 / 94%); color: #ffe5a7; opacity: 0; transform: translate(-50%, 7px); transition: .16s ease; pointer-events: none; text-align: center; }
+.mafia-chase__toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.mafia-chase__result { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; background: rgb(15 17 17 / 86%); text-align: center; }
+.mafia-chase__result[hidden] { display: none; }
+.mafia-chase__result strong { color: #f0ca78; font-size: clamp(20px, 5vw, 38px); }
+.mafia-chase__result strong::before { display: block; width: min(240px, 42vw); height: 5px; margin: 0 auto 14px; background: linear-gradient(90deg, transparent, #e2bd6d, transparent); content: ""; }
+.mafia-chase__result button { min-width: 130px; }
+.mafia-chase__result span { color: #f4e7ce; }
+.mafia-chase__controls { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+.mafia-chase__controls p { margin: 0; color: #c4ad85; font-size: 11px; }
+.mafia-chase__controls p span { color: #e5bd6c; padding: 0 5px; }
+.mafia-chase__mobile-controls { display: none; align-items: center; gap: 16px; }
+.mafia-chase__joystick { position: relative; width: 100px; height: 100px; border: 2px solid rgb(232 201 126 / 62%); border-radius: 50%; background: rgb(30 28 27 / 78%); touch-action: none; }
+.mafia-chase__joystick span { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px; border: 1px solid #e4c67f; border-radius: 50%; background: #766447; }
+.mafia-chase__mobile-controls button { min-width: 92px; min-height: 54px; }
+@media (max-width: 700px) {
+  .projects-chicken-instruction { top: 55%; left: 36%; font-size: 10px; }
+  .projects-chicken-group-label { top: 50%; left: 36%; font-size: 11px; }
+  .mafia-chase { grid-template-rows: auto auto minmax(0, 1fr) auto; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+  .mafia-chase__header { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .mafia-chase__actions { width: 100%; justify-content: space-between; }
+  .mafia-chase__actions button { min-height: 36px; padding: 6px 8px; font-size: 10px; }
+  .mafia-chase__hud { flex-wrap: wrap; justify-content: flex-start; }
+  #mafia-chase-message { flex-basis: 100%; }
+  .mafia-chase__hud button:not([hidden]) { margin-left: auto; }
+  .mafia-chase__controls { justify-content: center; }
+  .mafia-chase__controls p { display: none; }
+  .mafia-chase__mobile-controls { display: flex; }
+}
+
+@keyframes mafia-catch-pulse {
+  50% { filter: brightness(1.22); box-shadow: 0 0 18px rgb(255 217 135 / 58%); }
+}
+
 .projects-visually-hidden {
   position: absolute;
   width: 1px;

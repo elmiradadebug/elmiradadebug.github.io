@@ -37,6 +37,8 @@ let touchActive = false;
 let resizeFrame = 0;
 let proximityFrame = 0;
 let chickenAnimating = false;
+let chickenEggArmed = false;
+let chickenEggTimer = 0;
 let popupPointerInside = false;
 let popupFocusInside = false;
 let popupPinned = false;
@@ -449,38 +451,29 @@ chickenSound.addEventListener("error", () => {
 });
 
 chicken.addEventListener("click", () => {
-  if (chickenAnimating) {
+  if (chickenEggArmed) {
+    window.clearTimeout(chickenEggTimer);
+    chickenEggArmed = false;
+    chicken.dispatchEvent(new Event("mafia-open"));
     return;
   }
-
+  chickenEggArmed = true;
+  window.clearTimeout(chickenEggTimer);
+  chickenEggTimer = window.setTimeout(() => { chickenEggArmed = false; }, 1400);
+  if (chickenAnimating) return;
   chickenAnimating = true;
-  chicken.classList.add("is-animating");
-  chicken.classList.add("is-cursor-hidden");
-  const isGroup = !chicken.classList.contains("is-group");
-  chicken.classList.toggle("is-group", isGroup);
-  chicken.classList.toggle("is-returning", !isGroup);
-  chicken.setAttribute("aria-pressed", String(isGroup));
-  chicken.setAttribute(
-    "aria-label",
-    isGroup
-      ? "Chicken holding the Group 35 sign. Click to return to the original pose."
-      : "Chicken character. Click to show the Group 35 sign.",
-  );
-
+  chicken.classList.add("is-animating", "is-cursor-hidden", "is-egg-revealed");
+  chicken.classList.add("is-group");
+  chicken.classList.remove("is-returning");
+  chicken.setAttribute("aria-pressed", "true");
+  chicken.setAttribute("aria-label", "GROUP 35 chicken. Click again quickly to open Mafia Chase.");
   chickenSound.currentTime = 0;
   chickenSound.play().catch(() => {
-    chickenStatus.textContent =
-      "Chicken sound unavailable. Add the provided file at images/chicken.mp3.";
+    chickenStatus.textContent = "Chicken sound unavailable. Add the provided file at images/chicken.mp3.";
   });
-
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
-  window.setTimeout(
-    () => {
-      chickenAnimating = false;
-      chicken.classList.remove("is-animating");
-    },
-    reducedMotion ? 0 : CHICKEN_CLICK_ANIMATION_MS,
-  );
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.setTimeout(() => {
+    chickenAnimating = false;
+    chicken.classList.remove("is-animating");
+  }, reducedMotion ? 0 : CHICKEN_CLICK_ANIMATION_MS);
 });
