@@ -25,7 +25,7 @@ const pageFlip = new St.PageFlip(flipbookElement, {
   drawShadow: true,
   maxShadowOpacity: 0.25,
   flippingTime: 1000,
-  mobileScrollSupport: false,
+  mobileScrollSupport: true,
   useMouseEvents: true,
 });
 
