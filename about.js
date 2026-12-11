@@ -33,6 +33,25 @@ pageFlip.loadFromHTML(document.querySelectorAll(".page"));
 
 const mobileTextQuery = window.matchMedia("(max-width: 900px)");
 
+function keepTextScrollTouchesInside(event) {
+  if (
+    mobileTextQuery.matches &&
+    event.target instanceof Element &&
+    event.target.closest(".biography, .future-story")
+  ) {
+    event.stopPropagation();
+  }
+}
+
+document.addEventListener("touchstart", keepTextScrollTouchesInside, {
+  capture: true,
+  passive: true,
+});
+document.addEventListener("touchmove", keepTextScrollTouchesInside, {
+  capture: true,
+  passive: true,
+});
+
 function updateMobileTextFades() {
   const mobileTextAreas = document.querySelectorAll(".biography, .future-story");
   if (!mobileTextQuery.matches) {
