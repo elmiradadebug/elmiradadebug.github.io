@@ -33,24 +33,76 @@ pageFlip.loadFromHTML(document.querySelectorAll(".page"));
 
 const mobileTextQuery = window.matchMedia("(max-width: 900px)");
 
-function keepTextScrollTouchesInside(event) {
-  if (
-    mobileTextQuery.matches &&
-    event.target instanceof Element &&
-    event.target.closest(".biography, .future-story")
-  ) {
-    event.stopPropagation();
-  }
-}
+let activeTextTouch = null;
 
-document.addEventListener("touchstart", keepTextScrollTouchesInside, {
+bookFrame.addEventListener("touchstart", (event) => {
+  if (
+    !mobileTextQuery.matches ||
+    event.touches.length !== 1 ||
+    !(event.target instanceof Element) ||
+    !event.target.closest(".biography, .future-story")
+  ) {
+    return;
+  }
+
+  const touch = event.changedTouches[0];
+  activeTextTouch = {
+    startX: touch.clientX,
+    startY: touch.clientY,
+    direction: null,
+  };
+  event.stopPropagation();
+}, {
   capture: true,
   passive: true,
 });
-document.addEventListener("touchmove", keepTextScrollTouchesInside, {
+
+bookFrame.addEventListener("touchmove", (event) => {
+  if (!activeTextTouch || event.changedTouches.length === 0) {
+    return;
+  }
+
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - activeTextTouch.startX;
+  const deltaY = touch.clientY - activeTextTouch.startY;
+  if (
+    activeTextTouch.direction === null &&
+    Math.max(Math.abs(deltaX), Math.abs(deltaY)) >= 9
+  ) {
+    activeTextTouch.direction =
+      Math.abs(deltaX) > Math.abs(deltaY) * 1.2 ? "horizontal" : "vertical";
+  }
+
+  if (activeTextTouch.direction === "horizontal" && event.cancelable) {
+    event.preventDefault();
+  }
+  event.stopPropagation();
+}, {
   capture: true,
-  passive: true,
+  passive: false,
 });
+
+bookFrame.addEventListener("touchend", (event) => {
+  if (!activeTextTouch || event.changedTouches.length === 0) {
+    return;
+  }
+
+  const touch = event.changedTouches[0];
+  const deltaX = touch.clientX - activeTextTouch.startX;
+  if (activeTextTouch.direction === "horizontal" && Math.abs(deltaX) > 40) {
+    if (deltaX < 0) {
+      pageFlip.flipNext();
+    } else {
+      pageFlip.flipPrev();
+    }
+  }
+  activeTextTouch = null;
+  event.stopPropagation();
+}, { capture: true, passive: true });
+
+bookFrame.addEventListener("touchcancel", () => {
+  activeTextTouch = null;
+}, { capture: true, passive: true });
 
 function updateMobileTextFades() {
   const mobileTextAreas = document.querySelectorAll(".biography, .future-story");
