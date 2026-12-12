@@ -1,0 +1,309 @@
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #080807;
+  color: #e9e3d6;
+  font-family: "DM Sans", sans-serif;
+}
+
+.github-link {
+  position: fixed;
+  z-index: 25;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  display: grid;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgb(233 211 166 / 42%);
+  border-radius: 50%;
+  background: rgb(24 17 14 / 78%);
+  color: #ead6a8;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.github-link svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+
+.github-link:hover,
+.github-link:focus-visible {
+  border-color: rgb(255 229 174 / 82%);
+  color: #ffe8b5;
+  box-shadow: 0 0 16px rgb(255 203 112 / 58%);
+}
+
+.github-link:focus-visible {
+  outline: 2px solid rgb(255 234 190 / 90%);
+  outline-offset: 3px;
+}
+
+.navigation-overlay,
+.site-page {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #080807;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity .65s ease,
+    visibility .65s ease;
+}
+
+.navigation-overlay.is-open,
+.site-page {
+  opacity: 1;
+  visibility: visible;
+}
+
+.navigation-overlay.is-leaving,
+.site-page.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.navigation-overlay.is-play-world {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  display: block;
+  width: var(--world-width, 100vw);
+  height: var(--world-height, 100svh);
+  overflow: visible;
+  background: transparent;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  transition: none;
+  will-change: transform;
+}
+
+.navigation-overlay.is-play-world .navigation-frame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.navigation-overlay.is-play-world .navigation-frame__art {
+  opacity: 0;
+}
+
+.navigation-overlay.is-play-world .site-navigation__link {
+  pointer-events: auto;
+}
+
+.navigation-frame {
+  position: relative;
+  width: min(100vw, 177.7778svh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #130b0a;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 48%);
+}
+
+.navigation-frame__art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.site-navigation {
+  position: absolute;
+  inset: 0;
+}
+
+.site-navigation__link {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: transparent;
+  font-size: 0;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site-navigation__link:hover {
+  border-color: rgb(255 221 157 / 48%);
+  background: rgb(255 202 108 / 10%);
+  box-shadow: 0 0 24px rgb(255 173 62 / 26%);
+}
+
+.site-navigation__link:focus-visible {
+  border-color: #ffdc9b;
+  outline: 2px solid rgb(255 239 202 / 90%);
+  outline-offset: 3px;
+  background: rgb(255 202 108 / 12%);
+}
+
+.site-navigation__home {
+  top: 21%;
+  left: 38%;
+  width: 24%;
+  height: 15%;
+}
+
+.site-navigation__about {
+  top: 41%;
+  left: 20%;
+  width: 22%;
+  height: 16%;
+}
+
+.site-navigation__projects {
+  top: 41%;
+  left: 40%;
+  width: 22%;
+  height: 16%;
+}
+
+.site-navigation__flashbacks {
+  top: 41%;
+  left: 60%;
+  width: 24%;
+  height: 16%;
+}
+
+.site-navigation__explore {
+  top: 59%;
+  left: 68%;
+  width: 18%;
+  height: 26%;
+  align-items: end;
+  padding-bottom: 2%;
+  color: #f9d999;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(10px, 1.15vw, 16px);
+  text-shadow: 0 1px 5px #34130d, 0 0 14px #f09835;
+}
+
+.site-page {
+  animation: navigation-arrive .65s ease both;
+}
+
+.site-page__content {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@keyframes navigation-arrive {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .navigation-overlay.is-play-world {
+    position: fixed;
+    z-index: 4;
+  }
+
+  .navigation-overlay.is-play-world .navigation-frame {
+    width: 100vw;
+    height: 100svh;
+  }
+
+  .navigation-overlay.is-play-world .site-navigation {
+    inset: auto 10px max(14px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 5px;
+    padding: 0;
+  }
+
+  .navigation-overlay.is-play-world .site-navigation .site-navigation__link {
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 46px;
+    flex: 1 1 0;
+    border: 1px solid rgb(232 188 117 / 55%);
+    border-radius: 3px;
+    background: rgb(35 17 15 / 84%);
+    color: #f4dfbb;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(10px, 2.8vw, 14px);
+    letter-spacing: 0;
+    text-shadow: 0 1px 6px #160a08;
+  }
+
+  .site-page .navigation-frame {
+    width: 100vw;
+    height: 100svh;
+    aspect-ratio: auto;
+  }
+
+  .site-page .navigation-frame__art {
+    filter: brightness(.58);
+    object-fit: cover;
+  }
+
+  .site-page .site-navigation {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+  }
+
+  .site-page .site-navigation__link {
+    position: relative;
+    inset: auto;
+    width: min(100%, 300px);
+    height: auto;
+    min-height: 48px;
+    flex: 0 0 48px;
+    border: 1px solid rgb(232 188 117 / 55%);
+    border-radius: 3px;
+    background: rgb(35 17 15 / 78%);
+    color: #f4dfbb;
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 16px;
+    letter-spacing: .04em;
+    text-shadow: 0 1px 6px #160a08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-overlay,
+  .site-page {
+    animation-duration: .01ms;
+    transition-duration: .01ms;
+  }
+}
