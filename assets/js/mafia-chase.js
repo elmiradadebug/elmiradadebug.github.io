@@ -7,6 +7,7 @@
   const ui = {
     suspects: document.querySelector("#mafia-chase-suspects"),
     caught: document.querySelector("#mafia-chase-caught"),
+    score: document.querySelector("#mafia-chase-score"),
     message: document.querySelector("#mafia-chase-message"),
     toast: document.querySelector("#mafia-chase-toast"),
     result: document.querySelector("#mafia-chase-result"),
@@ -19,6 +20,7 @@
     ability: document.querySelector("#mafia-chase-ability"),
     rotateBanner: document.querySelector("#mafia-chase-rotate-banner"),
     playAnyway: document.querySelector("#mafia-chase-play-anyway"),
+    effects: document.querySelector("#mafia-chase-effects"),
   };
   // PHASE 1: keep world, movement, timing and performance values centralized.
   const CONFIG = {
@@ -28,6 +30,10 @@
     simulation: { stepSeconds: 1 / 60, maxStepsPerFrame: 5, maxFrameDelta: .1 },
     performance: { dprCap: 2, particlesDesktop: 260, particlesTouch: 110, slowFrameMs: 20, slowFrameCount: 30 },
     effects: { toastMs: 2100, traitorParticles: 30, innocentParticles: 16, particleSpeedMin: 24, particleSpeedMax: 110, particleLifeMin: .35, particleLifeMax: .8, capturedLife: 1.1, winDelay: .9, traitorTextLife: 1.7, innocentTextLife: 1.8, particleDrag: .97 },
+    boss: { spawnDelay: 38, spawnChance: .5, warningSeconds: 3, challengeSeconds: 22, requiredTags: 3, catchRange: 112, speedMin: 118, speedMax: 172, turnMin: .35, turnMax: .9, relocationDistance: 230, points: 750, spawnMargin: 100 },
+    powerups: { firstSpawn: 13, spawnMin: 24, spawnMax: 36, lifetime: 24, collectRange: 42, speedSeconds: 8, speedMultiplier: 1.55, freezeSeconds: 4.5, freezeRadius: 330, radarSeconds: 7, hudRefresh: .1, iconSize: 24 },
+    chaos: { firstCheck: 22, checkMin: 24, checkMax: 38, chance: .3, warningSeconds: 3, activeSeconds: 12, speedMultiplier: 1.38, turnMin: .22, turnMax: .58, shakePixels: 3, reducedShakePixels: 0, flashCyclesPerSecond: .8, flashAlpha: .1, reducedFlashAlpha: .025 },
+    audio: { enabled: true, bossHz: 220, chaosHz: 145, powerupHz: 660, cueSeconds: .16, volume: .035, minGain: .001 },
   };
   const W = CONFIG.world.width, H = CONFIG.world.height;
   const VIEW_W = CONFIG.world.viewWidth, VIEW_H = CONFIG.world.viewHeight;
@@ -44,6 +50,8 @@
   ];
   const keys = new Set();
   let player, suspects, traitor, wrongCatches, active = false, paused = false, frame = 0, lastTime = 0, accumulator = 0, toastTimer = 0, joystickPointer = null, joy = { x: 0, y: 0 }, screen = { w: 0, h: 0, dpr: 1, scale: 1, offsetX: 0, offsetY: 0, viewW: VIEW_W, viewH: VIEW_H, portrait: false }, camera = { x: 0, y: 0 }, nearestSuspect = null, captured = [], particles = [], particlePool = [], floatingTexts = [], floatingTextPool = [], captureSequence = null, gameClock = 0, noticeUntil = 0, reducedQuality = false, slowFrames = 0, particleLimit = MAX_PARTICLES_DESKTOP, playAnywayChosen = false, orientationAttempted = false, originalViewportContent = null, measuredFps = 0, fpsWindowFrames = 0, fpsWindowStart = 0, frameCostMs = 0;
+  let boss = null, nearestBoss = null, bossEventUsed = false, powerupPickup = null, heldPowerup = null, activePowerups = [], powerupSpawnTimer = 0, phase3HudTimer = 0, chaos = { state: "idle", timer: 0, nextCheck: 0 }, audioContext = null, score = 0;
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const suspectProfiles = [
     { name: "Duke", quip: "I only came for the cannoli!", suit: "#292a35", trim: "#c2a16a", shirt: "#f1dec0", skin: "#d9a078", hat: "fedora", accessory: "cigar", pace: 69, nerve: .16, curiosity: .20, suspicion: .34 },
     { name: "Vito", quip: "I run because I love cardio!", suit: "#24333b", trim: "#89abb0", shirt: "#e8e0c9", skin: "#bd805f", hat: "flatcap", accessory: "scarf", pace: 92, nerve: .82, curiosity: .12, suspicion: .86 },
@@ -60,6 +68,121 @@
   try { playAnywayChosen = sessionStorage.getItem("mafia-chase-play-anyway") === "1"; } catch {}
   function rand(min, max) { return min + Math.random() * (max - min); }
   function setToast(text) { ui.toast.textContent = text; ui.toast.classList.add("is-visible"); clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove("is-visible"), CONFIG.effects.toastMs); }
+  function playCue(frequency) {
+    if (!CONFIG.audio.enabled || prefersReducedMotion.matches && !audioContext) return;
+    try {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+      const oscillator = audioContext.createOscillator(), gain = audioContext.createGain();
+      oscillator.type = "square"; oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(CONFIG.audio.volume, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(CONFIG.audio.minGain, audioContext.currentTime + CONFIG.audio.cueSeconds);
+      oscillator.connect(gain); gain.connect(audioContext.destination);
+      oscillator.start(); oscillator.stop(audioContext.currentTime + CONFIG.audio.cueSeconds);
+    } catch {}
+  }
+  const powerupNames = { speed: "SPEED BOOST", freeze: "FREEZE", radar: "RADAR" };
+  const powerupIcons = { speed: "⚡", freeze: "❄", radar: "◉" };
+  function useAbility() {
+    if (!active || paused || !heldPowerup) { if (active && !heldPowerup) setToast("Walk over a power-up to collect it."); return; }
+    const type = heldPowerup; heldPowerup = null;
+    const durations = { speed: CONFIG.powerups.speedSeconds, freeze: CONFIG.powerups.freezeSeconds, radar: CONFIG.powerups.radarSeconds };
+    activePowerups = activePowerups.filter(effect => effect.type !== type);
+    activePowerups.push({ type, duration: durations[type], remaining: durations[type] });
+    ui.ability.disabled = true; ui.ability.textContent = "ABILITY"; ui.ability.setAttribute("aria-label", "Power-up ability. Collect one to use it.");
+    setToast(`${powerupNames[type]} active!`); playCue(CONFIG.audio.powerupHz); refreshPowerupHud(true);
+  }
+  function refreshPowerupHud(force = false) {
+    if (!force && phase3HudTimer > 0) return;
+    phase3HudTimer = CONFIG.powerups.hudRefresh;
+    ui.effects.replaceChildren();
+    for (const effect of activePowerups) {
+      const item = document.createElement("span"), label = document.createElement("span"), track = document.createElement("span"), fill = document.createElement("i");
+      item.className = "mafia-chase__effect"; label.textContent = `${powerupIcons[effect.type]} ${powerupNames[effect.type]}`;
+      track.className = "mafia-chase__effect-track"; fill.style.width = `${Math.max(0, effect.remaining / effect.duration * 100)}%`;
+      track.append(fill); item.append(label, track); ui.effects.append(item);
+    }
+  }
+  function spawnPowerup() {
+    const spots = [[500, 330], [1050, 330], [470, 730], [1135, 735], [800, 720], [300, 700], [1450, 720]];
+    for (let attempt = 0; attempt < spots.length; attempt++) {
+      const spot = spots[Math.floor(Math.random() * spots.length)];
+      if (!collides(spot[0], spot[1], CONFIG.suspect.radius)) { powerupPickup = { x: spot[0], y: spot[1], type: ["speed", "freeze", "radar"][Math.floor(Math.random() * 3)], age: 0 }; return; }
+    }
+  }
+  function startBossWarning() {
+    if (boss || bossEventUsed || captureSequence || chaos.state === "warning") return;
+    bossEventUsed = true;
+    boss = { state: "warning", timer: CONFIG.boss.warningSeconds, age: 0, tags: 0, x: 0, y: 0, dx: 0, dy: 0, speed: 0 };
+    setToast("MAFIA BOSS INCOMING! Prepare for a timed chase!"); playCue(CONFIG.audio.bossHz);
+  }
+  function spawnBoss() {
+    const spots = [[90, 650], [1510, 650], [800, 100], [800, 1000]];
+    let spot = spots[0], farthest = -1;
+    for (const candidate of spots) { const distance = Math.hypot(candidate[0] - player.x, candidate[1] - player.y); if (distance > farthest) { farthest = distance; spot = candidate; } }
+    const angle = Math.atan2(player.y - spot[1], player.x - spot[0]);
+    boss.state = "active"; boss.x = spot[0]; boss.y = spot[1]; boss.dx = Math.cos(angle + rand(-.7, .7)); boss.dy = Math.sin(angle + rand(-.7, .7)); boss.speed = rand(CONFIG.boss.speedMin, CONFIG.boss.speedMax); boss.timer = CONFIG.boss.challengeSeconds;
+    setToast("THE BOSS IS HERE! Tag the Boss three times before they escape!");
+  }
+  function beginChaos() {
+    if (chaos.state !== "idle" || boss?.state === "warning" || captureSequence) return;
+    chaos.state = "warning"; chaos.timer = CONFIG.chaos.warningSeconds;
+    setToast(`CHAOS IN ${Math.ceil(chaos.timer)}…`); playCue(CONFIG.audio.chaosHz);
+  }
+  function updatePhase3(dt) {
+    if (boss) {
+      boss.age += dt;
+      if (boss.state === "warning") { boss.timer -= dt; if (boss.timer <= 0) spawnBoss(); }
+      else if (boss.state === "active") {
+        boss.timer -= dt; boss.turn -= dt;
+        if (!boss.frozen) {
+          if (boss.turn <= 0 || boss.turn === undefined) { const a = rand(0, Math.PI * 2); boss.dx = Math.cos(a); boss.dy = Math.sin(a); boss.turn = rand(CONFIG.boss.turnMin, CONFIG.boss.turnMax); }
+          const nx = boss.x + boss.dx * boss.speed * dt, ny = boss.y + boss.dy * boss.speed * dt;
+          if (!collides(nx, boss.y, CONFIG.suspect.radius)) boss.x = nx; else boss.dx *= -1;
+          if (!collides(boss.x, ny, CONFIG.suspect.radius)) boss.y = ny; else boss.dy *= -1;
+        }
+        if (boss.timer <= 0) { boss = null; nearestBoss = null; setToast("The Mafia Boss escaped this round."); }
+      }
+    }
+    if (!boss && !bossEventUsed && gameClock >= CONFIG.boss.spawnDelay && Math.random() < CONFIG.boss.spawnChance * dt / CONFIG.boss.spawnDelay) startBossWarning();
+    powerupSpawnTimer -= dt;
+    if (!powerupPickup && powerupSpawnTimer <= 0) { spawnPowerup(); powerupSpawnTimer = rand(CONFIG.powerups.spawnMin, CONFIG.powerups.spawnMax); }
+    if (powerupPickup) {
+      powerupPickup.age += dt;
+      if (Math.hypot(powerupPickup.x - player.x, powerupPickup.y - player.y) <= CONFIG.powerups.collectRange && !heldPowerup) {
+        heldPowerup = powerupPickup.type; powerupPickup = null; ui.ability.disabled = false; ui.ability.textContent = `${powerupIcons[heldPowerup]} ABILITY`;
+        ui.ability.setAttribute("aria-label", `Use held ${powerupNames[heldPowerup]} power-up`); setToast(`${powerupNames[heldPowerup]} collected. Tap ABILITY or press Q to use.`); playCue(CONFIG.audio.powerupHz);
+      } else if (powerupPickup.age >= CONFIG.powerups.lifetime) powerupPickup = null;
+    }
+    for (let i = activePowerups.length - 1; i >= 0; i--) { activePowerups[i].remaining -= dt; if (activePowerups[i].remaining <= 0) activePowerups.splice(i, 1); }
+    player.speed = CONFIG.player.speed * (activePowerups.some(effect => effect.type === "speed") ? CONFIG.powerups.speedMultiplier : 1);
+    const freeze = activePowerups.some(effect => effect.type === "freeze");
+    if (freeze) {
+      for (const s of suspects) if (Math.hypot(s.x - player.x, s.y - player.y) <= CONFIG.powerups.freezeRadius) s.frozen = true;
+      if (boss && boss.state === "active" && Math.hypot(boss.x - player.x, boss.y - player.y) <= CONFIG.powerups.freezeRadius) boss.frozen = true;
+    } else { for (const s of suspects) s.frozen = false; if (boss) boss.frozen = false; }
+    chaos.nextCheck -= dt;
+    if (chaos.state === "idle" && chaos.nextCheck <= 0) {
+      chaos.nextCheck = rand(CONFIG.chaos.checkMin, CONFIG.chaos.checkMax);
+      if (gameClock >= CONFIG.chaos.firstCheck && Math.random() < CONFIG.chaos.chance) beginChaos();
+    } else if (chaos.state === "warning") { chaos.timer -= dt; if (chaos.timer <= 0) { chaos.state = "active"; chaos.timer = CONFIG.chaos.activeSeconds; setToast("CHAOS MODE! The crew is moving faster!"); playCue(CONFIG.audio.chaosHz); } }
+    else if (chaos.state === "active") { chaos.timer -= dt; if (chaos.timer <= 0) { chaos.state = "idle"; chaos.nextCheck = rand(CONFIG.chaos.checkMin, CONFIG.chaos.checkMax); setToast("Chaos has passed. Keep searching."); } }
+    phase3HudTimer -= dt; refreshPowerupHud();
+  }
+  function catchBoss() {
+    boss.tags++;
+    burst(boss.x, boss.y, "#f4ca72", CONFIG.effects.traitorParticles);
+    addFloatingText(boss.x, boss.y - 62, `BOSS TAG ${boss.tags}/${CONFIG.boss.requiredTags}`, "#ffdf8b", CONFIG.effects.traitorTextLife);
+    if (boss.tags >= CONFIG.boss.requiredTags) {
+      const earned = CONFIG.boss.points; boss = null; nearestBoss = null; score += earned; updateHud();
+      setToast(`MAFIA BOSS CAUGHT! +${earned} BONUS POINTS!`); ui.message.textContent = `BOSS CAUGHT! SCORE ${score}`; playCue(CONFIG.audio.bossHz);
+    } else {
+      const angle = rand(0, Math.PI * 2); boss.x = Math.max(CONFIG.boss.spawnMargin, Math.min(W - CONFIG.boss.spawnMargin, boss.x + Math.cos(angle) * CONFIG.boss.relocationDistance));
+      boss.y = Math.max(CONFIG.boss.spawnMargin, Math.min(H - CONFIG.boss.spawnMargin, boss.y + Math.sin(angle) * CONFIG.boss.relocationDistance)); boss.turn = 0;
+      setToast(`Boss tag ${boss.tags}/${CONFIG.boss.requiredTags}! Keep chasing!`);
+    }
+    nearestBoss = null; ui.catch.hidden = true;
+  }
   // VIEWPORT + CAMERA: all landscape devices render the same world rectangle.
   function resize() {
     const b = canvas.getBoundingClientRect();
@@ -134,6 +257,7 @@
     const remaining = suspects.filter(s => s.alive).length;
     ui.suspects.textContent = `SUSPECTS: ${remaining}`;
     ui.caught.textContent = `WRONG CATCHES: ${wrongCatches} / ${CONFIG.suspect.wrongCatchLimit}`;
+    ui.score.textContent = `SCORE: ${score}`;
     ui.message.textContent = wrongCatches ? "Choose carefully. Three wrong catches end the case." : "Nine suspects. One traitor. Trust no one.";
   }
   function reset() {
@@ -143,7 +267,10 @@
     suspects = Array.from({ length: CONFIG.suspect.count }, (_, i) => makeSuspect(i));
     suspects[traitor].role = "traitor";
     for (const suspect of suspects) if (suspect.id !== traitor) suspect.role = "innocent";
-    wrongCatches = 0; paused = false; noticeUntil = 0;
+    wrongCatches = 0; score = 0; paused = false; noticeUntil = 0;
+    boss = null; nearestBoss = null; bossEventUsed = false; powerupPickup = null; heldPowerup = null; activePowerups = []; powerupSpawnTimer = CONFIG.powerups.firstSpawn; phase3HudTimer = 0;
+    chaos = { state: "idle", timer: 0, nextCheck: CONFIG.chaos.firstCheck };
+    ui.ability.disabled = true; ui.ability.textContent = "ABILITY"; ui.ability.setAttribute("aria-label", "Power-up ability. Collect one to use it."); refreshPowerupHud(true);
     nearestSuspect = null;
     for (let i = 0; i < particles.length; i++) particlePool.push(particles[i]);
     for (let i = 0; i < floatingTexts.length; i++) floatingTextPool.push(floatingTexts[i]);
@@ -169,6 +296,7 @@
       viewportMeta.content = `${originalViewportContent}, maximum-scale=1, user-scalable=no`;
     }
     document.querySelector(".projects-page").classList.add("is-mafia-chase-open"); active = true;
+    try { audioContext ||= new (window.AudioContext || window.webkitAudioContext)(); if (audioContext.state === "suspended") audioContext.resume().catch(() => {}); } catch {}
     requestLandscapeSupport(); resize(); reset(); lastTime = performance.now(); fpsWindowStart = lastTime; fpsWindowFrames = 0; measuredFps = 0; frame = requestAnimationFrame(loop); ui.back.focus({ preventScroll: true });
   }
   function close() {
@@ -188,6 +316,7 @@
   }
   function question() {
     if (!active || paused || captureSequence || ui.result.hidden === false || gameClock < (player.stunnedUntil || 0)) return;
+    if (nearestBoss && boss?.state === "active" && Math.hypot(boss.x - player.x, boss.y - player.y) <= CONFIG.boss.catchRange) { catchBoss(); return; }
     const target = nearestSuspect;
     if (!target || !target.alive || Math.hypot(target.x - player.x, target.y - player.y) > CONFIG.suspect.catchRange) {
       setToast("Get closer to a crew member first.");
@@ -250,6 +379,7 @@
     if (!collides(actor.x, ny, radius)) actor.y = ny;
   }
   function update(dt) {
+    updatePhase3(dt);
     let x = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0) + joy.x;
     let y = (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0) + joy.y;
     const mag = Math.hypot(x,y); if (mag > 1) { x /= mag; y /= mag; }
@@ -259,11 +389,15 @@
     for (let i = 0; i < suspects.length; i++) {
       const s = suspects[i];
       if (!s.alive) continue;
+      if (s.frozen) continue;
       s.turn -= dt;
       s.tellTimer = Math.max(0, s.tellTimer - dt);
       if (s.turn <= 0) chooseSuspectBehavior(s);
-      const nx = s.x + s.dx * s.speed * dt;
-      const ny = s.y + s.dy * s.speed * dt;
+      const chaosSpeed = chaos.state === "active" ? CONFIG.chaos.speedMultiplier : 1;
+      const chaosTurn = chaos.state === "active" ? rand(CONFIG.chaos.turnMin, CONFIG.chaos.turnMax) : 0;
+      if (chaosTurn && Math.random() < dt / chaosTurn) { const angle = rand(0, Math.PI * 2); s.dx = Math.cos(angle); s.dy = Math.sin(angle); }
+      const nx = s.x + s.dx * s.speed * chaosSpeed * dt;
+      const ny = s.y + s.dy * s.speed * chaosSpeed * dt;
       if (!collides(nx, s.y, suspectRadius)) s.x = nx;
       else { s.dx *= -1; s.turn = Math.min(s.turn, .3); }
       if (!collides(s.x, ny, suspectRadius)) s.y = ny;
@@ -328,7 +462,15 @@
       const distance = Math.hypot(suspect.x-player.x, suspect.y-player.y);
       if (distance < bestDistance) { bestSuspect = suspect; bestDistance = distance; }
     }
-    if (bestSuspect && bestDistance <= CONFIG.suspect.catchRange) {
+    nearestBoss = boss?.state === "active" && Math.hypot(boss.x - player.x, boss.y - player.y) <= CONFIG.boss.catchRange ? boss : null;
+    if (nearestBoss) {
+      nearestSuspect = null; ui.catch.hidden = false; if (!ui.catch.innerHTML.startsWith("TAG BOSS")) ui.catch.innerHTML = `TAG BOSS <kbd>E</kbd>`;
+      ui.touchCatch.setAttribute("aria-label", "Tag the Mafia Boss");
+      ui.catch.setAttribute("aria-label", `Tag Mafia Boss ${boss.tags} of ${CONFIG.boss.requiredTags}`);
+      ui.message.textContent = `MAFIA BOSS: ${boss.tags}/${CONFIG.boss.requiredTags} TAGS · ${Math.ceil(boss.timer)}s`;
+    } else if (bestSuspect && bestDistance <= CONFIG.suspect.catchRange) {
+      if (ui.catch.innerHTML.startsWith("TAG BOSS")) ui.catch.innerHTML = "CATCH <kbd>E</kbd>";
+      ui.touchCatch.setAttribute("aria-label", "Catch nearby suspect");
       if (nearestSuspect !== bestSuspect) {
         nearestSuspect = bestSuspect;
         ui.catch.hidden = false;
@@ -337,7 +479,7 @@
       }
       if (showingNotice) ui.message.textContent = `Wrong catch: ${wrongCatches} / ${CONFIG.suspect.wrongCatchLimit}. Find the traitor.`;
     } else {
-      nearestSuspect = null; ui.catch.hidden = true;
+      nearestSuspect = null; ui.catch.hidden = true; ui.touchCatch.setAttribute("aria-label", "Catch nearby suspect");
       const message = gameClock < noticeUntil
         ? `Wrong catch: ${wrongCatches} / ${CONFIG.suspect.wrongCatchLimit}. Find the traitor.`
         : "Move close to a crew member to catch them.";
@@ -578,6 +720,30 @@
     ctx.save();ctx.globalAlpha=Math.max(0,alpha);ctx.font="bold 14px monospace";ctx.textAlign="center";
     ctx.fillStyle="rgb(20 20 21 / 88%)";ctx.fillRect(x-width/2,y-23,width,29);ctx.fillStyle=color;ctx.fillRect(x-width/2,y-23,width,2);ctx.fillStyle=color;ctx.fillText(text,x,y-4);ctx.restore();
   }
+  function drawPowerup() {
+    if (!powerupPickup || !isInCamera(powerupPickup.x, powerupPickup.y, 50)) return;
+    const colors = { speed: "#f5c84d", freeze: "#78d8f2", radar: "#92ed9a" };
+    const color = colors[powerupPickup.type], bob = prefersReducedMotion.matches ? 0 : Math.sin(gameClock * 3) * 4;
+    ctx.save(); ctx.translate(Math.round(powerupPickup.x), Math.round(powerupPickup.y + bob));
+    ctx.fillStyle = "rgb(12 16 18 / 80%)"; ctx.fillRect(-20, -20, 40, 40); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.strokeRect(-18, -18, 36, 36);
+    ctx.fillStyle = color; ctx.font = `bold ${CONFIG.powerups.iconSize}px monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(powerupIcons[powerupPickup.type], 0, 1); ctx.restore();
+  }
+  function drawBoss() {
+    if (!boss) return;
+    if (boss.state === "warning") { drawWorldText(`BOSS IN ${Math.ceil(boss.timer)}!`, camera.x + screen.viewW / 2, camera.y + screen.viewH * .3, boss.age, "#ff7771", 150, CONFIG.boss.warningSeconds); return; }
+    if (!isInCamera(boss.x, boss.y, 100)) return;
+    ctx.save(); ctx.translate(Math.round(boss.x), Math.round(boss.y));
+    ctx.fillStyle = "rgb(0 0 0 / 55%)"; ctx.beginPath(); ctx.ellipse(0, 32, 34, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#24151c"; ctx.fillRect(-24, -18, 48, 44); ctx.fillStyle = "#5a202c"; ctx.fillRect(-20, -20, 40, 38);
+    ctx.fillStyle = "#d3a849"; ctx.fillRect(-7, -17, 14, 29); ctx.fillRect(-19, 4, 7, 23); ctx.fillRect(12, 4, 7, 23);
+    ctx.fillStyle = "#e9bb91"; ctx.fillRect(-14, -47, 28, 29); ctx.fillRect(-18, -44, 4, 8); ctx.fillRect(14, -44, 4, 8);
+    ctx.fillStyle = "#2a1820"; ctx.fillRect(-14, -49, 28, 7); ctx.fillRect(-10, -58, 20, 10);
+    ctx.fillStyle = "#fae5b4"; ctx.fillRect(-9, -38, 4, 4); ctx.fillRect(5, -38, 4, 4); ctx.fillStyle = "#a72b39"; ctx.fillRect(-2, -32, 5, 10);
+    ctx.fillStyle = "#e1bd6b"; ctx.fillRect(24, -4, 4, 39); ctx.fillRect(21, 32, 10, 4);
+    ctx.strokeStyle = "#ff7771"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 0, 37, 51, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    drawWorldText(`BOSS ${boss.tags}/${CONFIG.boss.requiredTags}`, boss.x, boss.y - 70, 1, "#ffcf79", 144, 1);
+  }
   function isInCamera(x, y, margin = 100) {
     return x + margin >= camera.x && x - margin <= camera.x + screen.viewW
       && y + margin >= camera.y && y - margin <= camera.y + screen.viewH;
@@ -588,18 +754,38 @@
     ctx.setTransform(screen.dpr * screen.scale, 0, 0, screen.dpr * screen.scale, screen.dpr * screen.offsetX, screen.dpr * screen.offsetY);
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#171b19"; ctx.fillRect(0, 0, screen.viewW, screen.viewH);
-    ctx.save(); ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
+    ctx.save();
+    const chaosActive = chaos.state === "active";
+    const shake = chaosActive ? (prefersReducedMotion.matches ? CONFIG.chaos.reducedShakePixels : CONFIG.chaos.shakePixels) : 0;
+    const shakeX = shake ? Math.sin(gameClock * 8) * shake : 0, shakeY = shake ? Math.cos(gameClock * 7) * shake : 0;
+    ctx.translate(shakeX - Math.floor(camera.x), shakeY - Math.floor(camera.y));
     const sourceW = Math.min(screen.viewW, W - camera.x);
     const sourceH = Math.min(screen.viewH, H - camera.y);
     ctx.drawImage(worldCanvas, camera.x, camera.y, sourceW, sourceH, camera.x, camera.y, sourceW, sourceH);
     for (let i = 0; i < suspects.length; i++) {
       const suspect = suspects[i];
-      if (!suspect.alive || !isInCamera(suspect.x, suspect.y, 100)) continue;
+      if (!suspect.alive) continue;
+      if (!isInCamera(suspect.x, suspect.y, 100)) {
+        if (activePowerups.some(effect => effect.type === "radar") && suspect.role === "traitor") {
+          const edgeX = Math.max(28, Math.min(screen.viewW - 28, suspect.x - camera.x)), edgeY = Math.max(28, Math.min(screen.viewH - 28, suspect.y - camera.y));
+          const pulse = prefersReducedMotion.matches ? 1 : .72 + .28 * Math.sin(gameClock * Math.PI * 2 * CONFIG.chaos.flashCyclesPerSecond);
+          ctx.strokeStyle = `rgba(255, 53, 66, ${pulse})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(edgeX, edgeY, 20 + pulse * 7, 0, Math.PI * 2); ctx.stroke();
+          drawWorldText("TRAITOR", camera.x + edgeX, camera.y + edgeY - 34, 1, "#ff6670", 90, 1);
+        }
+        continue;
+      }
       const bob = Math.sin(gameClock * 12 + suspect.id * 1.7) * 3;
       const walk = suspect.moving ? Math.floor(suspect.walkClock * 8) % walkFrames : 0;
       ctx.drawImage(suspectSpriteCanvases[suspect.id][Number(Boolean(suspect.revealed))][walk], Math.round(suspect.x - 36), Math.round(suspect.y - 78 + bob));
       if (suspect.tellTimer > 0) drawWorldText("?", suspect.x, suspect.y - 88, 1.1 - suspect.tellTimer, "#f7d47d", 28, 1.1);
+      if (activePowerups.some(effect => effect.type === "radar") && suspect.role === "traitor") {
+        const pulse = prefersReducedMotion.matches ? 1 : .72 + .28 * Math.sin(gameClock * Math.PI * 2 * CONFIG.chaos.flashCyclesPerSecond);
+        ctx.strokeStyle = `rgba(255, 53, 66, ${pulse})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(suspect.x, suspect.y - 8, 35 + pulse * 8, 50 + pulse * 8, 0, 0, Math.PI * 2); ctx.stroke();
+        drawWorldText("TRAITOR", suspect.x, suspect.y - 96, 1, "#ff6670", 92, 1);
+      }
     }
+    drawPowerup(); drawBoss();
+    if (chaos.state === "warning") drawWorldText(`CHAOS IN ${Math.ceil(chaos.timer)}!`, camera.x + screen.viewW / 2, camera.y + screen.viewH / 2, CONFIG.chaos.warningSeconds - chaos.timer, "#ff8c83", 180, CONFIG.chaos.warningSeconds);
     for (let i = 0; i < captured.length; i++) {
       const item = captured[i];
       if (!isInCamera(item.suspect.x, item.suspect.y, 100)) continue;
@@ -630,6 +816,10 @@
       ctx.globalAlpha = flash * .11; ctx.fillStyle = "#ffda84";
       ctx.fillRect(camera.x, camera.y, screen.viewW, screen.viewH);
       ctx.globalAlpha = 1;
+    }
+    if (chaosActive) {
+      const flashAlpha = prefersReducedMotion.matches ? CONFIG.chaos.reducedFlashAlpha : CONFIG.chaos.flashAlpha * (.55 + .45 * Math.sin(gameClock * Math.PI * 2 * CONFIG.chaos.flashCyclesPerSecond));
+      ctx.globalAlpha = flashAlpha; ctx.fillStyle = "#9d172b"; ctx.fillRect(camera.x, camera.y, screen.viewW, screen.viewH); ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
@@ -665,6 +855,7 @@
   document.querySelector("#projects-chicken").addEventListener("mafia-open", open);
   ui.pause.addEventListener("click",togglePause); ui.restart.addEventListener("click",reset); ui.back.addEventListener("click",close); ui.catch.addEventListener("click",question);
   ui.touchCatch.addEventListener("click", question);
+  ui.ability.addEventListener("click", useAbility);
   ui.playAnyway.addEventListener("click", choosePlayAnyway);
   overlay.addEventListener("contextmenu", event => { if (active) event.preventDefault(); });
   window.addEventListener("resize",()=>{if(active)resize();});
@@ -672,7 +863,7 @@
   window.screen.orientation?.addEventListener("change",()=>{if(active)resize();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseForInterruption();});
   window.addEventListener("blur",pauseForInterruption);
-  window.addEventListener("keydown",e=>{if(!active)return;const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k))keys.add(k);if((k==="e"||k===" ")&&!e.repeat)question();if(k==="escape"&&!e.repeat)togglePause();});
+  window.addEventListener("keydown",e=>{if(!active)return;const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k))keys.add(k);if((k==="e"||k===" ")&&!e.repeat)question();if(k==="q"&&!e.repeat)useAbility();if(k==="escape"&&!e.repeat)togglePause();});
   window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
   ui.joystick.addEventListener("pointerdown",e=>{e.preventDefault();joystickPointer=e.pointerId;ui.joystick.setPointerCapture(e.pointerId);joystickMove(e);});
   ui.joystick.addEventListener("pointermove",e=>{if(e.pointerId===joystickPointer)joystickMove(e);});
@@ -683,7 +874,7 @@
     open,
     close,
     getMetrics() {
-      return { fps: measuredFps, frameCostMs, scale: screen.scale, dpr: screen.dpr, viewWidth: screen.viewW, viewHeight: screen.viewH, reducedQuality, particles: particles.length, suspects: suspects.length, wrongCatches };
+      return { fps: measuredFps, frameCostMs, scale: screen.scale, dpr: screen.dpr, viewWidth: screen.viewW, viewHeight: screen.viewH, reducedQuality, particles: particles.length, suspects: suspects.length, frozenSuspects: suspects.filter(suspect => suspect.frozen).length, score, player: { x: player.x, y: player.y }, heldPowerup: heldPowerup ? { type: heldPowerup } : null, activePowerups: activePowerups.map(effect => ({ type: effect.type, remaining: effect.remaining })), pickup: powerupPickup ? { type: powerupPickup.type, x: powerupPickup.x, y: powerupPickup.y } : null, boss: boss ? { state: boss.state, tags: boss.tags, timer: boss.timer, x: boss.x, y: boss.y } : null, chaos: { state: chaos.state, timer: chaos.timer } };
     },
   };
 })();
