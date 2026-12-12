@@ -55,7 +55,7 @@
     { name: "Penny", quip: "I am waiting for my cab, officer.", suit: "#33404a", trim: "#d28d9f", shirt: "#f4dfd2", skin: "#c78063", hat: "pillbox", accessory: "brooch", pace: 71, nerve: .46, curiosity: .42, suspicion: .58 },
     { name: "Frankie", quip: "Nothing suspicious about a perfect alibi!", suit: "#3b3746", trim: "#b9a0d1", shirt: "#e9e0ec", skin: "#e2b18c", hat: "fedora", accessory: "tiepin", pace: 75, nerve: .42, curiosity: .60, suspicion: .78 },
   ];
-  const suspectSpawns = [[500,330],[1060,360],[480,745],[1050,740],[950,290],[300,770],[1280,335],[1320,740],[800,690]];
+  const suspectSpawns = [[500,480],[1100,480],[480,745],[1050,740],[1450,480],[300,770],[1450,740],[800,690],[1100,740]];
   const walkFrames = 4;
   try { playAnywayChosen = sessionStorage.getItem("mafia-chase-play-anyway") === "1"; } catch {}
   function rand(min, max) { return min + Math.random() * (max - min); }
