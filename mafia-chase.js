@@ -24,7 +24,7 @@
   const CONFIG = {
     world: { width: 1600, height: 1100, viewWidth: 1536, viewHeight: 864 },
     player: { startX: 800, startY: 710, height: 90, minPortraitHeight: 48, radius: 28, speed: 220, dustSpeed: 14, dustLifetime: .38, dustChance: .08, dustRate: 12 },
-    suspect: { radius: 24, speedMin: 62, speedMax: 84, firstTurnMin: .5, firstTurnMax: 2, turnMin: .8, turnMax: 2.3, catchRange: 112, spawnJitterX: 22, spawnJitterY: 25 },
+    suspect: { count: 9, radius: 24, catchRange: 112, spawnJitterX: 28, spawnJitterY: 24, turnMin: .7, turnMax: 2.2, awareness: 280, stunSeconds: .72, wrongCatchLimit: 3 },
     simulation: { stepSeconds: 1 / 60, maxStepsPerFrame: 5, maxFrameDelta: .1 },
     performance: { dprCap: 2, particlesDesktop: 260, particlesTouch: 110, slowFrameMs: 20, slowFrameCount: 30 },
     effects: { toastMs: 2100, traitorParticles: 30, innocentParticles: 16, particleSpeedMin: 24, particleSpeedMax: 110, particleLifeMin: .35, particleLifeMax: .8, capturedLife: 1.1, winDelay: .9, traitorTextLife: 1.7, innocentTextLife: 1.8, particleDrag: .97 },
@@ -43,9 +43,20 @@
     { x: 1100, y: 840, w: 350, h: 105 }, { x: 760, y: 290, w: 90, h: 130 },
   ];
   const keys = new Set();
-  let player, suspects, traitor, caught, active = false, paused = false, frame = 0, lastTime = 0, accumulator = 0, toastTimer = 0, joystickPointer = null, joy = { x: 0, y: 0 }, screen = { w: 0, h: 0, dpr: 1, scale: 1, offsetX: 0, offsetY: 0, viewW: VIEW_W, viewH: VIEW_H, portrait: false }, camera = { x: 0, y: 0 }, nearestSuspect = null, captured = [], particles = [], particlePool = [], floatingTexts = [], floatingTextPool = [], captureSequence = null, gameClock = 0, reducedQuality = false, slowFrames = 0, particleLimit = MAX_PARTICLES_DESKTOP, playAnywayChosen = false, orientationAttempted = false, originalViewportContent = null, measuredFps = 0, fpsWindowFrames = 0, fpsWindowStart = 0, frameCostMs = 0;
-  const suspectNames = ["Duke", "Vito", "Lola", "Knuckles"];
-  const quips = ["BRO, IT'S ME!", "I only came for the cannoli!", "Wrong person, detective!", "My lawyer is on speed dial!"];
+  let player, suspects, traitor, wrongCatches, active = false, paused = false, frame = 0, lastTime = 0, accumulator = 0, toastTimer = 0, joystickPointer = null, joy = { x: 0, y: 0 }, screen = { w: 0, h: 0, dpr: 1, scale: 1, offsetX: 0, offsetY: 0, viewW: VIEW_W, viewH: VIEW_H, portrait: false }, camera = { x: 0, y: 0 }, nearestSuspect = null, captured = [], particles = [], particlePool = [], floatingTexts = [], floatingTextPool = [], captureSequence = null, gameClock = 0, noticeUntil = 0, reducedQuality = false, slowFrames = 0, particleLimit = MAX_PARTICLES_DESKTOP, playAnywayChosen = false, orientationAttempted = false, originalViewportContent = null, measuredFps = 0, fpsWindowFrames = 0, fpsWindowStart = 0, frameCostMs = 0;
+  const suspectProfiles = [
+    { name: "Duke", quip: "I only came for the cannoli!", suit: "#292a35", trim: "#c2a16a", shirt: "#f1dec0", skin: "#d9a078", hat: "fedora", accessory: "cigar", pace: 69, nerve: .16, curiosity: .20, suspicion: .34 },
+    { name: "Vito", quip: "I run because I love cardio!", suit: "#24333b", trim: "#89abb0", shirt: "#e8e0c9", skin: "#bd805f", hat: "flatcap", accessory: "scarf", pace: 92, nerve: .82, curiosity: .12, suspicion: .86 },
+    { name: "Lola", quip: "I saw nothing. Very glamorous nothing.", suit: "#392633", trim: "#d58b8e", shirt: "#f4d8ca", skin: "#edb891", hat: "cloche", accessory: "earring", pace: 73, nerve: .38, curiosity: .54, suspicion: .64 },
+    { name: "Knuckles", quip: "These are my polite shoes!", suit: "#443529", trim: "#d5a75e", shirt: "#e4d8bf", skin: "#c9916d", hat: "bowler", accessory: "mustache", pace: 64, nerve: .26, curiosity: .15, suspicion: .42 },
+    { name: "Mimi", quip: "Darling, I am simply taking a stroll.", suit: "#303b31", trim: "#d9c27e", shirt: "#f4e6cf", skin: "#e6ac91", hat: "beret", accessory: "flower", pace: 76, nerve: .30, curiosity: .72, suspicion: .52 },
+    { name: "Sal", quip: "I was definitely not sneaking.", suit: "#24304a", trim: "#8ca6d4", shirt: "#e6e4dc", skin: "#b97859", hat: "newsboy", accessory: "glasses", pace: 82, nerve: .70, curiosity: .28, suspicion: .93 },
+    { name: "Rocco", quip: "You caught me practicing my entrance!", suit: "#4b2c28", trim: "#e29a5c", shirt: "#f0dfc8", skin: "#d39a74", hat: "trilby", accessory: "rose", pace: 80, nerve: .18, curiosity: .86, suspicion: .71 },
+    { name: "Penny", quip: "I am waiting for my cab, officer.", suit: "#33404a", trim: "#d28d9f", shirt: "#f4dfd2", skin: "#c78063", hat: "pillbox", accessory: "brooch", pace: 71, nerve: .46, curiosity: .42, suspicion: .58 },
+    { name: "Frankie", quip: "Nothing suspicious about a perfect alibi!", suit: "#3b3746", trim: "#b9a0d1", shirt: "#e9e0ec", skin: "#e2b18c", hat: "fedora", accessory: "tiepin", pace: 75, nerve: .42, curiosity: .60, suspicion: .78 },
+  ];
+  const suspectSpawns = [[500,480],[1100,480],[480,745],[1050,740],[1450,480],[300,770],[1450,740],[800,690],[1100,740]];
+  const walkFrames = 4;
   try { playAnywayChosen = sessionStorage.getItem("mafia-chase-play-anyway") === "1"; } catch {}
   function rand(min, max) { return min + Math.random() * (max - min); }
   function setToast(text) { ui.toast.textContent = text; ui.toast.classList.add("is-visible"); clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove("is-visible"), CONFIG.effects.toastMs); }
@@ -108,29 +119,40 @@
   }
   // EXISTING ROUND AND INPUT SIMULATION.
   function makeSuspect(i) {
-    const spots = [[500,330],[1060,360],[480,745],[1050,740]];
-    return { x: spots[i][0] + rand(-CONFIG.suspect.spawnJitterX,CONFIG.suspect.spawnJitterX), y: spots[i][1] + rand(-CONFIG.suspect.spawnJitterY,CONFIG.suspect.spawnJitterY), dx: rand(-1,1), dy: rand(-1,1), turn: rand(CONFIG.suspect.firstTurnMin,CONFIG.suspect.firstTurnMax), speed: rand(CONFIG.suspect.speedMin,CONFIG.suspect.speedMax), alive: true, id: i, name: suspectNames[i], quip: quips[i] };
+    const profile = suspectProfiles[i];
+    const spot = suspectSpawns[i];
+    return {
+      x: spot[0] + rand(-CONFIG.suspect.spawnJitterX, CONFIG.suspect.spawnJitterX),
+      y: spot[1] + rand(-CONFIG.suspect.spawnJitterY, CONFIG.suspect.spawnJitterY),
+      dx: rand(-1, 1), dy: rand(-1, 1), turn: rand(.2, 1.4),
+      speed: profile.pace * rand(.88, 1.12), alive: true, id: i,
+      name: profile.name, quip: profile.quip, profile, behavior: "wander",
+      walkClock: rand(0, 1), tellTimer: 0, revealed: false,
+    };
   }
   function updateHud() {
     const remaining = suspects.filter(s => s.alive).length;
     ui.suspects.textContent = `SUSPECTS: ${remaining}`;
-    ui.caught.textContent = `INNOCENTS: ${caught} / 3`;
-    ui.message.textContent = caught === 3 ? "Only one suspect remains..." : "Find the traitor. Trust no one.";
+    ui.caught.textContent = `WRONG CATCHES: ${wrongCatches} / ${CONFIG.suspect.wrongCatchLimit}`;
+    ui.message.textContent = wrongCatches ? "Choose carefully. Three wrong catches end the case." : "Nine suspects. One traitor. Trust no one.";
   }
   function reset() {
     keys.clear(); joy = { x: 0, y: 0 };
     player = { x: CONFIG.player.startX, y: CONFIG.player.startY, speed: CONFIG.player.speed, dirX: 0, dirY: 1 };
-    suspects = Array.from({ length: 4 }, (_, i) => makeSuspect(i));
-    traitor = Math.floor(Math.random() * 4); caught = 0; paused = false;
+    traitor = Math.floor(Math.random() * suspectProfiles.length);
+    suspects = Array.from({ length: CONFIG.suspect.count }, (_, i) => makeSuspect(i));
+    suspects[traitor].role = "traitor";
+    for (const suspect of suspects) if (suspect.id !== traitor) suspect.role = "innocent";
+    wrongCatches = 0; paused = false; noticeUntil = 0;
     nearestSuspect = null;
     for (let i = 0; i < particles.length; i++) particlePool.push(particles[i]);
     for (let i = 0; i < floatingTexts.length; i++) floatingTextPool.push(floatingTexts[i]);
     captured.length = 0; particles.length = 0; floatingTexts.length = 0; captureSequence = null; gameClock = 0; accumulator = 0; ui.catch.hidden = true;
     ui.pause.textContent = "PAUSE"; ui.result.hidden = true; ui.result.replaceChildren(); updateHud();
     updateCamera();
-    setToast("Find the crew. Press E or tap CATCH when close.");
+    setToast("Find the traitor. Press E or tap CATCH when close.");
   }
-  function togglePause() { if (!active) return; paused = !paused; ui.pause.textContent = paused ? "RESUME" : "PAUSE"; }
+  function togglePause() { if (!active || captureSequence || !ui.result.hidden) return; paused = !paused; ui.pause.textContent = paused ? "RESUME" : "PAUSE"; }
   function pauseForInterruption() {
     if (active && !paused) {
       paused = true;
@@ -165,21 +187,39 @@
     document.querySelector(".projects-page").classList.remove("is-mafia-chase-open"); document.querySelector("#projects-chicken").focus({ preventScroll: true });
   }
   function question() {
-    if (!active || paused || ui.result.hidden === false) return;
+    if (!active || paused || captureSequence || ui.result.hidden === false || gameClock < (player.stunnedUntil || 0)) return;
     const target = nearestSuspect;
-    if (!target || !target.alive || Math.hypot(target.x-player.x,target.y-player.y) > CONFIG.suspect.catchRange) { setToast("Get closer to a crew member first."); return; }
+    if (!target || !target.alive || Math.hypot(target.x - player.x, target.y - player.y) > CONFIG.suspect.catchRange) {
+      setToast("Get closer to a crew member first.");
+      return;
+    }
     target.alive = false;
     captured.push({ suspect: target, age: 0 });
-    burst(target.x, target.y, target.id === traitor ? "#f4ca72" : "#d7a87a", target.id === traitor ? CONFIG.effects.traitorParticles : CONFIG.effects.innocentParticles);
-    if (target.id === traitor) {
+    const isTraitor = target.role === "traitor";
+    burst(target.x, target.y, isTraitor ? "#f4ca72" : "#d7a87a", isTraitor ? CONFIG.effects.traitorParticles : CONFIG.effects.innocentParticles);
+    if (isTraitor) {
       target.revealed = true;
-      captureSequence = { suspect: target, age: 0 };
+      captureSequence = { suspect: target, age: 0, outcome: "win" };
       addFloatingText(target.x, target.y - 64, "TRAITOR EXPOSED!", "#ffdc8b", CONFIG.effects.traitorTextLife);
-      ui.message.textContent = "The traitor is caught!"; ui.catch.hidden = true; paused = true; return;
+      ui.message.textContent = "The traitor is caught!";
+      ui.catch.hidden = true;
+      paused = true;
+      return;
     }
-    caught++; addFloatingText(target.x, target.y - 45, target.quip, "#ffe7b0", CONFIG.effects.innocentTextLife);
-    setToast(`${target.name}: “${target.quip}”`); updateHud();
-    if (caught === 3) { ui.message.textContent = "Three innocents cleared. Find the last suspect."; }
+    wrongCatches++;
+    player.stunnedUntil = gameClock + CONFIG.suspect.stunSeconds;
+    addFloatingText(target.x, target.y - 45, target.quip, "#ffe7b0", CONFIG.effects.innocentTextLife);
+    ui.catch.hidden = true;
+    ui.message.textContent = `Wrong catch! Strike ${wrongCatches} of ${CONFIG.suspect.wrongCatchLimit}.`;
+    noticeUntil = gameClock + 1.8;
+    setToast(`${target.name} is innocent! Strike ${wrongCatches} of ${CONFIG.suspect.wrongCatchLimit}.`);
+    updateHud();
+    if (wrongCatches >= CONFIG.suspect.wrongCatchLimit) {
+      ui.message.textContent = "Three wrong catches. Case closed.";
+      captureSequence = { suspect: target, age: 0, outcome: "loss" };
+      paused = true;
+      ui.catch.hidden = true;
+    }
   }
   function burst(x, y, color, amount) {
     for (let i = 0; i < amount && particles.length < particleLimit; i++) {
@@ -213,22 +253,74 @@
     let x = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0) + joy.x;
     let y = (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0) + joy.y;
     const mag = Math.hypot(x,y); if (mag > 1) { x /= mag; y /= mag; }
+    if (gameClock < (player.stunnedUntil || 0)) { x = 0; y = 0; }
     player.moving = Boolean(x || y);
     if (x || y) { player.dirX = x; player.dirY = y; moveActor(player, x * player.speed, y * player.speed, playerRadius, dt); }
     for (let i = 0; i < suspects.length; i++) {
       const s = suspects[i];
       if (!s.alive) continue;
       s.turn -= dt;
-      if (s.turn <= 0) { const a = rand(0, Math.PI*2); s.dx = Math.cos(a); s.dy = Math.sin(a); s.turn = rand(CONFIG.suspect.turnMin,CONFIG.suspect.turnMax); }
-      const nx = s.x + s.dx*s.speed*dt, ny = s.y + s.dy*s.speed*dt;
-      if (collides(nx, s.y, suspectRadius) || collides(s.x, ny, suspectRadius)) { s.dx *= -1; s.dy *= -1; s.turn = .35; }
-      else { s.x=nx; s.y=ny; }
+      s.tellTimer = Math.max(0, s.tellTimer - dt);
+      if (s.turn <= 0) chooseSuspectBehavior(s);
+      const nx = s.x + s.dx * s.speed * dt;
+      const ny = s.y + s.dy * s.speed * dt;
+      if (!collides(nx, s.y, suspectRadius)) s.x = nx;
+      else { s.dx *= -1; s.turn = Math.min(s.turn, .3); }
+      if (!collides(s.x, ny, suspectRadius)) s.y = ny;
+      else { s.dy *= -1; s.turn = Math.min(s.turn, .3); }
+      s.moving = Math.hypot(s.dx, s.dy) > .08;
+      if (s.moving) s.walkClock += dt * Math.max(.75, s.speed / 68);
     }
     updateCamera();
     updateProximity();
   }
+  function chooseSuspectBehavior(suspect) {
+    const profile = suspect.profile;
+    const toPlayerX = player.x - suspect.x;
+    const toPlayerY = player.y - suspect.y;
+    const distance = Math.hypot(toPlayerX, toPlayerY) || 1;
+    const traitor = suspect.role === "traitor";
+    const noticed = distance < CONFIG.suspect.awareness * rand(.72, 1.18);
+    const fearChance = profile.nerve * (traitor ? .78 : .62);
+    let behavior;
+    if (noticed && Math.random() < fearChance) behavior = "flee";
+    else if (noticed && Math.random() < profile.curiosity * .56) behavior = "investigate";
+    else if (profile.suspicion > rand(.42, .86) && Math.random() < .42) behavior = "lookout";
+    else if (Math.random() < .12 + profile.curiosity * .16) behavior = "orbit";
+    else if (Math.random() < .12) behavior = "pause";
+    else behavior = "wander";
+
+    suspect.behavior = behavior;
+    suspect.turn = rand(CONFIG.suspect.turnMin, CONFIG.suspect.turnMax);
+    const angle = rand(-.72, .72);
+    if (behavior === "flee") {
+      const base = Math.atan2(-toPlayerY, -toPlayerX) + angle;
+      suspect.dx = Math.cos(base); suspect.dy = Math.sin(base);
+      suspect.speed = profile.pace * rand(1.12, 1.48);
+    } else if (behavior === "investigate") {
+      const base = Math.atan2(toPlayerY, toPlayerX) + angle;
+      suspect.dx = Math.cos(base); suspect.dy = Math.sin(base);
+      suspect.speed = profile.pace * rand(.92, 1.18);
+    } else if (behavior === "orbit") {
+      const side = Math.random() < .5 ? -1 : 1;
+      suspect.dx = (-toPlayerY / distance) * side;
+      suspect.dy = (toPlayerX / distance) * side;
+      suspect.speed = profile.pace * rand(.88, 1.12);
+    } else if (behavior === "pause" || behavior === "lookout") {
+      suspect.dx = 0; suspect.dy = 0;
+      suspect.turn = rand(.35, .95);
+      if (behavior === "lookout") suspect.tellTimer = rand(.7, 1.5);
+      suspect.speed = profile.pace;
+    } else {
+      const wanderAngle = rand(0, Math.PI * 2);
+      suspect.dx = Math.cos(wanderAngle); suspect.dy = Math.sin(wanderAngle);
+      suspect.speed = profile.pace * rand(.78, 1.18);
+      if (profile.suspicion > rand(.65, .98)) suspect.tellTimer = .65;
+    }
+  }
   function updateProximity() {
     if (captureSequence || !ui.result.hidden) return;
+    const showingNotice = gameClock < noticeUntil;
     let bestSuspect = null, bestDistance = Infinity;
     for (let i = 0; i < suspects.length; i++) {
       const suspect = suspects[i];
@@ -240,12 +332,15 @@
       if (nearestSuspect !== bestSuspect) {
         nearestSuspect = bestSuspect;
         ui.catch.hidden = false;
-        ui.message.textContent = `${nearestSuspect.name} is close. Catch them?`;
+        if (!showingNotice) ui.message.textContent = `${nearestSuspect.name} is close. Catch them?`;
         ui.catch.setAttribute("aria-label", `Catch ${nearestSuspect.name}`);
       }
+      if (showingNotice) ui.message.textContent = `Wrong catch: ${wrongCatches} / ${CONFIG.suspect.wrongCatchLimit}. Find the traitor.`;
     } else {
       nearestSuspect = null; ui.catch.hidden = true;
-      const message = caught === 3 ? "Only one suspect remains. Find them!" : "Move close to a crew member to catch them.";
+      const message = gameClock < noticeUntil
+        ? `Wrong catch: ${wrongCatches} / ${CONFIG.suspect.wrongCatchLimit}. Find the traitor.`
+        : "Move close to a crew member to catch them.";
       if (ui.message.textContent !== message) ui.message.textContent = message;
     }
   }
@@ -276,8 +371,12 @@
     if (captureSequence) {
       captureSequence.age += dt;
       if (captureSequence.age > CONFIG.effects.winDelay && ui.result.hidden) {
-        ui.result.innerHTML = '<strong>TRAITOR CAUGHT!</strong><span>CASE CLOSED. GROUP 35 IS SAFE.</span><button type="button" data-retry>PLAY AGAIN</button>';
-        ui.result.hidden = false; ui.message.textContent = "The crew is safe.";
+        const won = captureSequence.outcome === "win";
+        ui.result.innerHTML = won
+          ? '<strong>TRAITOR CAUGHT!</strong><span>CASE CLOSED. GROUP 35 IS SAFE.</span><button type="button" data-retry>PLAY AGAIN</button>'
+          : '<strong>CASE LOST</strong><span>Three innocent crew members were caught. Try another round.</span><button type="button" data-retry>TRY AGAIN</button>';
+        ui.result.hidden = false;
+        ui.message.textContent = won ? "The crew is safe." : "The crew lost trust in the detective.";
         ui.result.querySelector("[data-retry]").addEventListener("click", reset);
       }
     }
@@ -294,9 +393,17 @@
     spriteContext.drawImage(chickenImage, 0, artTop, sprite.width, h);
     spriteContext.fillStyle = "#ff1831";
     spriteContext.fillRect(w*.37, artTop + h*.22, 4, 4); spriteContext.fillRect(w*.58, artTop + h*.22, 4, 4);
-    spriteContext.fillStyle = "#211e24";
-    spriteContext.fillRect(w*.23, artTop + h*.05, w*.54, 5); spriteContext.fillRect(w*.31, artTop - h*.09, w*.38, h*.15);
-    spriteContext.fillStyle = "#bd2638"; spriteContext.fillRect(w*.31, artTop + h*.04, w*.38, 3);
+    // Keep the original fedora silhouette; add crisp brim highlights and a stitched band.
+    spriteContext.fillStyle = "#171820";
+    spriteContext.fillRect(w*.19, artTop + h*.05, w*.62, 6);
+    spriteContext.fillRect(w*.31, artTop - h*.09, w*.38, h*.15);
+    spriteContext.fillStyle = "#4a4140";
+    spriteContext.fillRect(w*.34, artTop - h*.075, w*.29, 3);
+    spriteContext.fillRect(w*.25, artTop + h*.055, w*.5, 2);
+    spriteContext.fillStyle = "#a92b3c";
+    spriteContext.fillRect(w*.31, artTop + h*.035, w*.38, 4);
+    spriteContext.fillStyle = "#e0bd70";
+    spriteContext.fillRect(w*.62, artTop + h*.035, 3, 4);
     playerSpriteCanvas = sprite;
   }
   function drawPlayer() {
@@ -315,65 +422,105 @@
     }
     ctx.restore();
   }
-  function drawSuspect(suspect, fade = 1) {
-    const id = suspect.id, step = suspect.alive ? Math.sin(gameClock * 12 + id * 1.7) * 3 : 0;
-    const sway = suspect.alive ? Math.sin(gameClock * 10 + id) * 2 : 0;
-    const suit = ["#292a35", "#24333b", "#392633", "#443529"][id];
-    const trim = ["#c2a16a", "#89abb0", "#d58b8e", "#d5a75e"][id];
-    const skin = ["#d9a078", "#bd805f", "#edb891", "#c9916d"][id];
-    ctx.save(); ctx.globalAlpha = fade; ctx.translate(Math.round(suspect.x), Math.round(suspect.y + sway));
-    ctx.fillStyle = "rgb(0 0 0 / 43%)"; ctx.beginPath(); ctx.ellipse(0, 30, 27, 8, 0, 0, Math.PI*2); ctx.fill();
-    // Shoes and trouser legs
-    ctx.fillStyle = "#15151a"; ctx.fillRect(-15, 18 + step, 12, 12); ctx.fillRect(3, 18 - step, 12, 12);
-    ctx.fillStyle = suit; ctx.fillRect(-12, 5 + step, 10, 19); ctx.fillRect(2, 5 - step, 10, 19);
-    ctx.fillStyle = "#25232b"; ctx.fillRect(-17, 27 + step, 16, 5); ctx.fillRect(1, 27 - step, 16, 5);
-    // Coat, shoulders and moving arms
-    ctx.fillStyle = "#17181e"; ctx.fillRect(-21, -19, 42, 31);
-    ctx.fillStyle = suit; ctx.fillRect(-18, -21, 36, 31); ctx.fillRect(-23, -17 + step, 8, 25); ctx.fillRect(15, -17 - step, 8, 25);
-    ctx.fillStyle = "#f1dec0"; ctx.fillRect(-7, -19, 14, 20);
+  function drawSuspect(suspect, fade = 1, walkFrame = 0) {
+    const { suit, trim, shirt, skin, hat, accessory } = suspectProfiles[suspect.id];
+    const stride = [0, 4, 0, -4][walkFrame % walkFrames];
+    const armSwing = [0, -3, 0, 3][walkFrame % walkFrames];
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(Math.round(suspect.x), Math.round(suspect.y));
+    ctx.fillStyle = "rgb(0 0 0 / 43%)";
+    ctx.beginPath(); ctx.ellipse(0, 31, 27, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Four cached stride poses animate shoes and legs without redrawing detail each frame.
+    ctx.fillStyle = "#15151a";
+    ctx.fillRect(-15, 18 + stride, 13, 11); ctx.fillRect(2, 18 - stride, 13, 11);
+    ctx.fillStyle = suit;
+    ctx.fillRect(-12, 5 + stride, 10, 20); ctx.fillRect(2, 5 - stride, 10, 20);
+    ctx.fillStyle = "#28252b";
+    ctx.fillRect(-17, 27 + stride, 16, 5); ctx.fillRect(1, 27 - stride, 16, 5);
+
+    // Tailored coat, bright shirt front, lapels and a distinct tie for each crew member.
+    ctx.fillStyle = "#17181e"; ctx.fillRect(-21, -19, 42, 32);
+    ctx.fillStyle = suit;
+    ctx.fillRect(-18, -21, 36, 31);
+    ctx.fillRect(-23, -17 + armSwing, 8, 25);
+    ctx.fillRect(15, -17 - armSwing, 8, 25);
+    ctx.fillStyle = skin; ctx.fillRect(-21, 5 + armSwing, 5, 4); ctx.fillRect(16, 5 - armSwing, 5, 4);
+    ctx.fillStyle = shirt; ctx.fillRect(-7, -19, 14, 20);
     ctx.fillStyle = trim; ctx.fillRect(-3, -16, 6, 15);
-    ctx.fillStyle = "#f1dec0"; ctx.fillRect(-8, -21, 8, 5); ctx.fillRect(0, -21, 8, 5);
-    ctx.fillStyle = "#11151a"; ctx.fillRect(-18, -17, 10, 4); ctx.fillRect(8, -17, 10, 4);
-    // Coat lapels and pinstripes
+    ctx.fillStyle = "#f7e8c9"; ctx.fillRect(-8, -21, 8, 5); ctx.fillRect(0, -21, 8, 5);
     ctx.fillStyle = trim; ctx.fillRect(-17, -12, 3, 17); ctx.fillRect(14, -12, 3, 17);
-    if (id === 0 || id === 3) { ctx.fillStyle = "rgb(244 227 193 / 34%)"; for(let py=-13;py<5;py+=6) { ctx.fillRect(-19,py,2,2);ctx.fillRect(17,py,2,2); } }
     ctx.fillStyle = "#e0c578"; ctx.fillRect(10, -4, 3, 3); ctx.fillRect(10, 2, 3, 3);
-    // Neck, ears, face, expression and hair
-    ctx.fillStyle = skin; ctx.fillRect(-4, -28, 8, 9); ctx.fillRect(-14, -45, 4, 8); ctx.fillRect(10, -45, 4, 8);
+    if (suspect.id === 0 || suspect.id === 3 || suspect.id === 8) {
+      ctx.fillStyle = "rgb(244 227 193 / 38%)";
+      for (let py = -13; py < 5; py += 6) { ctx.fillRect(-19, py, 2, 2); ctx.fillRect(17, py, 2, 2); }
+    }
+
+    // Faces keep the cast readable at game scale while changing hair and accessories.
+    ctx.fillStyle = skin;
+    ctx.fillRect(-4, -28, 8, 9); ctx.fillRect(-14, -45, 4, 8); ctx.fillRect(10, -45, 4, 8);
     ctx.fillStyle = "#282027"; ctx.fillRect(-13, -51, 26, 12);
     ctx.fillStyle = skin; ctx.fillRect(-11, -49, 22, 20);
     ctx.fillStyle = "#2a2021"; ctx.fillRect(-11, -49, 22, 4);
-    ctx.fillStyle = suspect.revealed ? "#ff2938" : "#251c20"; ctx.fillRect(-8, -41, 4, 3); ctx.fillRect(4, -41, 4, 3);
+    ctx.fillStyle = suspect.revealed ? "#ff2938" : "#251c20";
+    ctx.fillRect(-8, -41, 4, 3); ctx.fillRect(4, -41, 4, 3);
     ctx.fillStyle = "#fff0cf"; ctx.fillRect(-7, -40, 2, 2); ctx.fillRect(5, -40, 2, 2);
     ctx.fillStyle = "#553832"; ctx.fillRect(-1, -37, 3, 5);
-    if (id !== 2) { ctx.fillStyle = "#2b2022"; ctx.fillRect(-8, -34, 7, 3); ctx.fillRect(1, -34, 7, 3); ctx.fillRect(-5, -32, 10, 3); }
-    else { ctx.fillStyle = "#a54855"; ctx.fillRect(-4, -31, 8, 2); }
-    // Four classic headwear silhouettes, all rendered as crisp pixels.
+    if (suspect.id === 2 || suspect.id === 4 || suspect.id === 7) {
+      ctx.fillStyle = "#a54855"; ctx.fillRect(-4, -31, 8, 2);
+    } else {
+      ctx.fillStyle = "#2b2022"; ctx.fillRect(-8, -34, 7, 3); ctx.fillRect(1, -34, 7, 3); ctx.fillRect(-5, -32, 10, 3);
+    }
+
+    // Distinct pixel silhouettes: fedora, cap, cloche, bowler, beret, newsboy and pillbox.
     ctx.fillStyle = "#191a20";
-    if (id === 0) { ctx.fillRect(-20,-53,40,5);ctx.fillRect(-14,-64,28,12);ctx.fillRect(-11,-56,22,3); }
-    if (id === 1) { ctx.fillRect(-18,-52,36,5);ctx.fillRect(-13,-61,26,9);ctx.fillRect(-9,-58,18,3); }
-    if (id === 2) { ctx.fillStyle="#422735";ctx.fillRect(-21,-53,42,5);ctx.fillRect(-15,-61,30,8);ctx.fillStyle="#e2a45f";ctx.fillRect(-14,-55,28,2); }
-    if (id === 3) { ctx.fillRect(-20,-53,40,5);ctx.fillRect(-13,-63,26,10);ctx.fillRect(-9,-55,18,3); }
+    if (hat === "fedora") { ctx.fillRect(-20, -53, 40, 5); ctx.fillRect(-14, -64, 28, 12); ctx.fillRect(-11, -56, 22, 3); }
+    if (hat === "flatcap") { ctx.fillRect(-19, -53, 36, 5); ctx.fillRect(-14, -60, 25, 8); ctx.fillRect(8, -56, 9, 4); }
+    if (hat === "cloche") { ctx.fillStyle = "#422735"; ctx.fillRect(-20, -53, 40, 5); ctx.fillRect(-15, -62, 30, 10); ctx.fillRect(-11, -59, 22, 5); }
+    if (hat === "bowler") { ctx.beginPath(); ctx.ellipse(0, -55, 14, 9, 0, Math.PI, 0); ctx.fill(); ctx.fillRect(-20, -54, 40, 5); }
+    if (hat === "beret") { ctx.fillStyle = "#343b30"; ctx.beginPath(); ctx.ellipse(0, -57, 18, 8, -.12, Math.PI, 0); ctx.fill(); ctx.fillRect(-17, -55, 34, 4); ctx.fillRect(4, -66, 3, 5); }
+    if (hat === "newsboy") { ctx.fillRect(-20, -53, 39, 5); ctx.fillRect(-15, -61, 30, 10); ctx.fillRect(7, -57, 12, 4); ctx.fillRect(-3, -62, 6, 2); }
+    if (hat === "trilby") { ctx.fillRect(-21, -53, 42, 5); ctx.fillRect(-13, -63, 26, 11); ctx.fillRect(-13, -63, 7, 3); }
+    if (hat === "pillbox") { ctx.fillStyle = "#3d3440"; ctx.fillRect(-17, -56, 34, 7); ctx.fillRect(-13, -63, 26, 8); }
     ctx.fillStyle = trim; ctx.fillRect(-3, -59, 6, 3);
-    if (suspect.revealed) { ctx.fillStyle="#b32437";ctx.fillRect(-3,-16,6,13);ctx.fillStyle="#f8d47c";ctx.fillRect(-7,-4,14,4); }
+    if (suspectProfiles[suspect.id].accessory === "glasses") {
+      ctx.strokeStyle = trim; ctx.lineWidth = 2; ctx.strokeRect(-10, -42, 8, 6); ctx.strokeRect(2, -42, 8, 6); ctx.fillRect(-2, -40, 4, 2);
+    } else if (accessory === "cigar") {
+      ctx.fillStyle = "#b87c4e"; ctx.fillRect(5, -33, 10, 2); ctx.fillStyle = "#e7bd6f"; ctx.fillRect(13, -33, 2, 2);
+    } else if (accessory === "scarf") {
+      ctx.fillStyle = trim; ctx.fillRect(-8, -22, 16, 5); ctx.fillRect(5, -18, 4, 13);
+    } else if (accessory === "earring") {
+      ctx.fillStyle = "#f6d476"; ctx.fillRect(11, -39, 3, 4);
+    } else if (accessory === "mustache") {
+      ctx.fillStyle = "#2b2022"; ctx.fillRect(-8, -34, 7, 3); ctx.fillRect(1, -34, 7, 3);
+    } else if (accessory === "flower" || accessory === "rose") {
+      ctx.fillStyle = accessory === "rose" ? "#b83b4b" : "#efc2d1"; ctx.fillRect(12, -55, 5, 5); ctx.fillRect(14, -57, 2, 9);
+    } else if (accessory === "brooch" || accessory === "tiepin") {
+      ctx.fillStyle = "#f5d57b"; ctx.fillRect(1, -8, 4, 4);
+    }
+    if (suspect.revealed) { ctx.fillStyle = "#b32437"; ctx.fillRect(-3, -16, 6, 13); ctx.fillStyle = "#f8d47c"; ctx.fillRect(-7, -4, 14, 4); }
     ctx.restore();
   }
   // CACHED PIXEL SPRITES AND STATIC WORLD LAYER.
   const suspectSpriteCanvases = [];
   let worldCanvas = null;
   function buildStaticLayers() {
-    for (let id = 0; id < suspectNames.length; id++) {
+    for (let id = 0; id < suspectProfiles.length; id++) {
       suspectSpriteCanvases[id] = [];
       for (let reveal = 0; reveal < 2; reveal++) {
-        const sprite = document.createElement("canvas");
-        sprite.width = 64; sprite.height = 104;
-        const spriteContext = sprite.getContext("2d");
-        const screenContext = ctx;
-        ctx = spriteContext;
-        ctx.imageSmoothingEnabled = false;
-        drawSuspect({ x: 32, y: 64, id, alive: false, revealed: Boolean(reveal) }, 1);
-        ctx = screenContext;
-        suspectSpriteCanvases[id][reveal] = sprite;
+        suspectSpriteCanvases[id][reveal] = [];
+        for (let walk = 0; walk < walkFrames; walk++) {
+          const sprite = document.createElement("canvas");
+          sprite.width = 72; sprite.height = 116;
+          const spriteContext = sprite.getContext("2d");
+          const screenContext = ctx;
+          ctx = spriteContext;
+          ctx.imageSmoothingEnabled = false;
+          drawSuspect({ x: 36, y: 78, id, alive: false, revealed: Boolean(reveal) }, 1, walk);
+          ctx = screenContext;
+          suspectSpriteCanvases[id][reveal][walk] = sprite;
+        }
       }
     }
     worldCanvas = document.createElement("canvas");
@@ -449,13 +596,15 @@
       const suspect = suspects[i];
       if (!suspect.alive || !isInCamera(suspect.x, suspect.y, 100)) continue;
       const bob = Math.sin(gameClock * 12 + suspect.id * 1.7) * 3;
-      ctx.drawImage(suspectSpriteCanvases[suspect.id][Number(Boolean(suspect.revealed))], Math.round(suspect.x - 32), Math.round(suspect.y - 64 + bob));
+      const walk = suspect.moving ? Math.floor(suspect.walkClock * 8) % walkFrames : 0;
+      ctx.drawImage(suspectSpriteCanvases[suspect.id][Number(Boolean(suspect.revealed))][walk], Math.round(suspect.x - 36), Math.round(suspect.y - 78 + bob));
+      if (suspect.tellTimer > 0) drawWorldText("?", suspect.x, suspect.y - 88, 1.1 - suspect.tellTimer, "#f7d47d", 28, 1.1);
     }
     for (let i = 0; i < captured.length; i++) {
       const item = captured[i];
       if (!isInCamera(item.suspect.x, item.suspect.y, 100)) continue;
       ctx.globalAlpha = Math.max(0, 1 - item.age / CONFIG.effects.capturedLife);
-      ctx.drawImage(suspectSpriteCanvases[item.suspect.id][Number(Boolean(item.suspect.revealed))], Math.round(item.suspect.x - 32), Math.round(item.suspect.y - 64));
+      ctx.drawImage(suspectSpriteCanvases[item.suspect.id][Number(Boolean(item.suspect.revealed))][0], Math.round(item.suspect.x - 36), Math.round(item.suspect.y - 78));
     }
     ctx.globalAlpha = 1;
     if (isInCamera(player.x, player.y, 120)) drawPlayer();
@@ -534,7 +683,7 @@
     open,
     close,
     getMetrics() {
-      return { fps: measuredFps, frameCostMs, scale: screen.scale, dpr: screen.dpr, viewWidth: screen.viewW, viewHeight: screen.viewH, reducedQuality, particles: particles.length };
+      return { fps: measuredFps, frameCostMs, scale: screen.scale, dpr: screen.dpr, viewWidth: screen.viewW, viewHeight: screen.viewH, reducedQuality, particles: particles.length, suspects: suspects.length, wrongCatches };
     },
   };
 })();
