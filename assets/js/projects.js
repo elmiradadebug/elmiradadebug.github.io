@@ -298,8 +298,36 @@ if (mobileProjectsQuery.matches) {
   const logicBounds = logicHotspot.getBoundingClientRect();
   sceneViewport.scrollLeft = Math.max(0, logicBounds.left - sceneViewport.clientWidth / 2 + logicBounds.width / 2);
 }
-window.setTimeout(() => swipeHint.classList.add("is-hidden"), 4000);
-sceneViewport.addEventListener("scroll", () => swipeHint.classList.add("is-hidden"), { passive: true });
+// BEGIN Projects mobile swipe hint behavior
+let swipeHintInteracted = false;
+let swipeHintWaited = false;
+const swipeHintStartScrollLeft = sceneViewport.scrollLeft;
+const markSwipeHintInteraction = () => {
+  swipeHintInteracted = true;
+  if (swipeHintWaited) swipeHint.classList.add("is-hidden");
+};
+
+window.setTimeout(() => {
+  swipeHintWaited = true;
+  if (swipeHintInteracted) {
+    swipeHint.classList.add("is-hidden");
+  } else {
+    swipeHint.classList.add("is-dimmed");
+  }
+}, 8000);
+
+sceneViewport.addEventListener("scroll", () => {
+  if (Math.abs(sceneViewport.scrollLeft - swipeHintStartScrollLeft) > 60) {
+    markSwipeHintInteraction();
+  }
+}, { passive: true });
+sceneViewport.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.closest(".projects-object-hotspot, .logic-gates-hotspot, .projects-chicken")) {
+    markSwipeHintInteraction();
+  }
+});
+document.querySelector(".projects-project-buttons")?.addEventListener("click", markSwipeHintInteraction);
+// END Projects mobile swipe hint behavior
 
 for (const control of projectPopupControls) {
   control.trigger.addEventListener("click", () => {

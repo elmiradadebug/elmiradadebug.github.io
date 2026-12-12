@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#080807" />
     <title>Projects</title>
-    <link rel="stylesheet" href="navigation.css?v=5" />
-    <link rel="stylesheet" href="projects.css?v=21" />
-    <script src="navigation.js?v=3" defer></script>
-    <script src="projects.js?v=11" defer></script>
-    <script src="mafia-chase.js?v=1" defer></script>
+    <link rel="stylesheet" href="assets/css/navigation.css?v=5" />
+    <link rel="stylesheet" href="assets/css/projects.css?v=21" />
+    <script src="assets/js/navigation.js?v=3" defer></script>
+    <script src="assets/js/projects.js?v=11" defer></script>
+    <script src="assets/js/mafia-chase.js?v=1" defer></script>
   </head>
   <body>
     <main class="site-page projects-page">
@@ -229,7 +229,8 @@
         </section>
       </div>
       </div>
-      <p class="projects-swipe-hint" id="projects-swipe-hint" aria-hidden="true">&lt;- swipe to explore -&gt;</p>
+      <!-- Projects mobile swipe hint -->
+      <p class="projects-swipe-hint" id="projects-swipe-hint" role="status" aria-live="polite"><span class="projects-swipe-hint__arrow projects-swipe-hint__arrow--left" aria-hidden="true">&lt;</span> Swipe to explore the room <span class="projects-swipe-hint__arrow projects-swipe-hint__arrow--right" aria-hidden="true">&gt;</span></p>
       </div>
       <section class="projects-project-navigation" aria-label="Project details">
         <p class="projects-instruction">
@@ -275,9 +276,10 @@
           <div><h1 id="mafia-chase-title">GROUP 35: MAFIA CHASE</h1><p>Find the traitor. Trust no one.</p></div>
           <div class="mafia-chase__actions"><button type="button" id="mafia-chase-pause">PAUSE</button><button type="button" id="mafia-chase-restart">RESTART</button><button type="button" id="mafia-chase-back">BACK TO PROJECTS</button></div>
         </header>
-        <div class="mafia-chase__hud" aria-live="polite"><span id="mafia-chase-suspects">SUSPECTS: 4</span><span id="mafia-chase-caught">INNOCENTS: 0 / 3</span><span id="mafia-chase-message">Move around and question the suspects.</span><button type="button" id="mafia-chase-catch" hidden>CATCH <kbd>E</kbd></button></div>
-        <div class="mafia-chase__stage"><canvas id="mafia-chase-canvas" aria-label="Top-down pixel-art chase game. Move with arrow keys or WASD; question a nearby suspect with E or Space."></canvas><div class="mafia-chase__toast" id="mafia-chase-toast" aria-live="polite"></div><div class="mafia-chase__result" id="mafia-chase-result" hidden></div></div>
-        <footer class="mafia-chase__controls"><p>WASD / ARROWS: MOVE <span>•</span> E / SPACE: CATCH <span>•</span> ESC: PAUSE</p><div class="mafia-chase__mobile-controls"><div class="mafia-chase__joystick" id="mafia-chase-joystick" role="application" aria-label="Touch joystick"><span></span></div></div></footer>
+        <div class="mafia-chase__hud" aria-live="polite"><span id="mafia-chase-suspects">SUSPECTS: 9</span><span id="mafia-chase-caught">WRONG CATCHES: 0 / 3</span><span id="mafia-chase-score">SCORE: 0</span><span id="mafia-chase-message">Nine suspects. One traitor. Trust no one.</span><button type="button" id="mafia-chase-catch" hidden>CATCH <kbd>E</kbd></button></div>
+        <div class="mafia-chase__stage"><canvas id="mafia-chase-canvas" aria-label="Top-down pixel-art chase game. Move with arrow keys or WASD; catch a nearby crew member with E or Space."></canvas><div class="mafia-chase__toast" id="mafia-chase-toast" aria-live="polite"></div><div class="mafia-chase__result" id="mafia-chase-result" hidden></div></div>
+        <footer class="mafia-chase__controls"><p>WASD / ARROWS: MOVE <span>•</span> E / SPACE: CATCH <span>•</span> ESC: PAUSE</p><div class="mafia-chase__mobile-controls"><div class="mafia-chase__joystick" id="mafia-chase-joystick" role="application" aria-label="Touch joystick"><span></span></div><div class="mafia-chase__touch-actions"><button type="button" id="mafia-chase-touch-catch" aria-label="Catch nearby suspect">CATCH</button></div></div></footer>
+        <aside class="mafia-chase__rotate-banner" id="mafia-chase-rotate-banner" hidden role="status"><span>Rotate your phone for the best view</span><button type="button" id="mafia-chase-play-anyway">Play anyway</button></aside>
       </section>
     </main>
   </body>

@@ -26,83 +26,38 @@ const pageFlip = new St.PageFlip(flipbookElement, {
   maxShadowOpacity: 0.25,
   flippingTime: 1000,
   mobileScrollSupport: true,
+  swipeDistance: 30,
   useMouseEvents: true,
 });
 
 pageFlip.loadFromHTML(document.querySelectorAll(".page"));
 
 const mobileTextQuery = window.matchMedia("(max-width: 900px)");
+const pageTurnHint = document.querySelector("#page-turn-hint");
+const pageTurnHintText = pageTurnHint?.querySelector(".page-turn-hint__text");
+const mobileHintQuery = window.matchMedia("(max-width: 900px), (pointer: coarse)");
+let pageTurnHintWaited = false;
+let pageTurnHintTurned = false;
 
-let activeTextTouch = null;
+function updatePageTurnHint() {
+  if (!pageTurnHintText) return;
+  pageTurnHintText.textContent = mobileHintQuery.matches
+    ? "Swipe sideways to turn the pages"
+    : "Click or drag a page corner to turn the pages";
+}
 
-bookFrame.addEventListener("touchstart", (event) => {
-  if (
-    !mobileTextQuery.matches ||
-    event.touches.length !== 1 ||
-    !(event.target instanceof Element) ||
-    !event.target.closest(".biography, .future-story")
-  ) {
-    return;
+updatePageTurnHint();
+mobileHintQuery.addEventListener("change", updatePageTurnHint);
+// BEGIN About page turn hint duration
+window.setTimeout(() => {
+  pageTurnHintWaited = true;
+  if (pageTurnHintTurned) {
+    pageTurnHint?.classList.add("is-hidden");
+  } else {
+    pageTurnHint?.classList.add("is-dimmed");
   }
-
-  const touch = event.changedTouches[0];
-  activeTextTouch = {
-    startX: touch.clientX,
-    startY: touch.clientY,
-    direction: null,
-  };
-  event.stopPropagation();
-}, {
-  capture: true,
-  passive: true,
-});
-
-bookFrame.addEventListener("touchmove", (event) => {
-  if (!activeTextTouch || event.changedTouches.length === 0) {
-    return;
-  }
-
-  const touch = event.changedTouches[0];
-  const deltaX = touch.clientX - activeTextTouch.startX;
-  const deltaY = touch.clientY - activeTextTouch.startY;
-  if (
-    activeTextTouch.direction === null &&
-    Math.max(Math.abs(deltaX), Math.abs(deltaY)) >= 9
-  ) {
-    activeTextTouch.direction =
-      Math.abs(deltaX) > Math.abs(deltaY) * 1.2 ? "horizontal" : "vertical";
-  }
-
-  if (activeTextTouch.direction === "horizontal" && event.cancelable) {
-    event.preventDefault();
-  }
-  event.stopPropagation();
-}, {
-  capture: true,
-  passive: false,
-});
-
-bookFrame.addEventListener("touchend", (event) => {
-  if (!activeTextTouch || event.changedTouches.length === 0) {
-    return;
-  }
-
-  const touch = event.changedTouches[0];
-  const deltaX = touch.clientX - activeTextTouch.startX;
-  if (activeTextTouch.direction === "horizontal" && Math.abs(deltaX) > 40) {
-    if (deltaX < 0) {
-      pageFlip.flipNext();
-    } else {
-      pageFlip.flipPrev();
-    }
-  }
-  activeTextTouch = null;
-  event.stopPropagation();
-}, { capture: true, passive: true });
-
-bookFrame.addEventListener("touchcancel", () => {
-  activeTextTouch = null;
-}, { capture: true, passive: true });
+}, 20000);
+// END About page turn hint duration
 
 function updateMobileTextFades() {
   const mobileTextAreas = document.querySelectorAll(".biography, .future-story");
@@ -135,6 +90,10 @@ document.addEventListener("scroll", updateMobileTextFades, {
 window.addEventListener("resize", updateMobileTextFades);
 window.requestAnimationFrame(updateMobileTextFades);
 pageFlip.on("flip", () => {
+  pageTurnHintTurned = true;
+  if (pageTurnHintWaited) {
+    pageTurnHint?.classList.add("is-hidden");
+  }
   window.requestAnimationFrame(updateMobileTextFades);
 });
 pageFlip.on("changeState", (event) => {

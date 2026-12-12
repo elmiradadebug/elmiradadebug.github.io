@@ -87,7 +87,7 @@ body {
   overflow: hidden;
   color: var(--ink-brown);
   background-color: var(--parchment-base);
-  background-image: url("images/Book.png");
+  background-image: url("../../images/Book.png");
   background-repeat: no-repeat;
   font-family: "Cormorant Garamond", Georgia, serif;
   touch-action: pan-y;
@@ -555,3 +555,57 @@ body {
     line-height: 1.2;
   }
 }
+/* BEGIN About page turn hint */
+.page-turn-hint {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 23;
+  display: inline-flex;
+  box-sizing: border-box;
+  max-width: 90vw;
+  align-items: center;
+  margin: 0;
+  padding: 10px 18px;
+  transform: translateX(-50%);
+  border: 1px solid rgb(218 178 112 / 78%);
+  border-radius: 999px;
+  background: rgb(18 10 20 / 92%);
+  box-shadow: 0 0 18px rgb(218 178 112 / 28%), 0 5px 18px rgb(0 0 0 / 28%);
+  color: #ead7b5;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 17px;
+  letter-spacing: .02em;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  opacity: 1;
+  animation: page-turn-hint-pulse 2.4s ease-in-out infinite;
+  transition: opacity .6s ease, visibility .6s ease;
+}
+
+.page-turn-hint.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.page-turn-hint.is-dimmed { opacity: .75; }
+
+@keyframes page-turn-hint-pulse {
+  50% { transform: translateX(-50%) scale(1.04); }
+}
+
+@media (max-width: 900px) {
+  .page-turn-hint {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .page-turn-hint { max-width: calc(100vw - 112px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-turn-hint { animation: none; }
+}
+/* END About page turn hint */
