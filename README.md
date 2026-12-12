@@ -35,6 +35,27 @@ Website Sections
 Elmira Abdullayeva  
 Mathematics Major  
 ADA University
+## 🐔 Mafia Chase (Group 35 mini-game)
 
+A pixel-art arcade game built into the Projects page. You play as a chicken detective who must find the one real traitor among roaming mafia characters, without catching innocent crew members.
+
+### Features
+- **Many roaming characters** with unique outfits and unpredictable AI: innocents, suspicious members and one hidden traitor (randomized every round)
+- **Mafia Boss** with a special catch challenge
+- **Power-ups:** Speed Boost, Freeze and Radar, activated with the ABILITY button
+- **Chaos Mode:** mafia become faster and more erratic
+- Pixel-art animations, a topdown camera and a lively office map
+- Same view on desktop and mobile, with touch controls
+
+### Controls
+| Device | Move | Catch | Ability | Pause |
+|---|---|---|---|---|
+| Desktop | `WASD` / arrow keys | `E` / `Space` | Ability key | `Esc` |
+| Mobile | On-screen joystick | CATCH button | ABILITY button | PAUSE button |
+
+Best played in landscape on phones.
+
+### Built with
+Vanilla JavaScript and the HTML5 Canvas API, no external libraries.
 
 
