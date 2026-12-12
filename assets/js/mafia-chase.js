@@ -17,10 +17,8 @@
     catch: document.querySelector("#mafia-chase-catch"),
     joystick: document.querySelector("#mafia-chase-joystick"),
     touchCatch: document.querySelector("#mafia-chase-touch-catch"),
-    ability: document.querySelector("#mafia-chase-ability"),
     rotateBanner: document.querySelector("#mafia-chase-rotate-banner"),
     playAnyway: document.querySelector("#mafia-chase-play-anyway"),
-    effects: document.querySelector("#mafia-chase-effects"),
   };
   // PHASE 1: keep world, movement, timing and performance values centralized.
   const CONFIG = {
@@ -31,9 +29,8 @@
     performance: { dprCap: 2, particlesDesktop: 260, particlesTouch: 110, slowFrameMs: 20, slowFrameCount: 30 },
     effects: { toastMs: 2100, traitorParticles: 30, innocentParticles: 16, particleSpeedMin: 24, particleSpeedMax: 110, particleLifeMin: .35, particleLifeMax: .8, capturedLife: 1.1, winDelay: .9, traitorTextLife: 1.7, innocentTextLife: 1.8, particleDrag: .97 },
     boss: { spawnDelay: 38, spawnChance: .5, warningSeconds: 3, challengeSeconds: 22, requiredTags: 3, catchRange: 112, speedMin: 118, speedMax: 172, turnMin: .35, turnMax: .9, relocationDistance: 230, points: 750, spawnMargin: 100 },
-    powerups: { firstSpawn: 13, spawnMin: 24, spawnMax: 36, lifetime: 24, collectRange: 42, speedSeconds: 8, speedMultiplier: 1.55, freezeSeconds: 4.5, freezeRadius: 330, radarSeconds: 7, hudRefresh: .1, iconSize: 24 },
     chaos: { firstCheck: 22, checkMin: 24, checkMax: 38, chance: .3, warningSeconds: 3, activeSeconds: 12, speedMultiplier: 1.38, turnMin: .22, turnMax: .58, shakePixels: 3, reducedShakePixels: 0, flashCyclesPerSecond: .8, flashAlpha: .1, reducedFlashAlpha: .025 },
-    audio: { enabled: true, bossHz: 220, chaosHz: 145, powerupHz: 660, cueSeconds: .16, volume: .035, minGain: .001 },
+    audio: { enabled: true, bossHz: 220, chaosHz: 145, cueSeconds: .16, volume: .035, minGain: .001 },
   };
   const W = CONFIG.world.width, H = CONFIG.world.height;
   const VIEW_W = CONFIG.world.viewWidth, VIEW_H = CONFIG.world.viewHeight;
@@ -50,7 +47,7 @@
   ];
   const keys = new Set();
   let player, suspects, traitor, wrongCatches, active = false, paused = false, frame = 0, lastTime = 0, accumulator = 0, toastTimer = 0, joystickPointer = null, joy = { x: 0, y: 0 }, screen = { w: 0, h: 0, dpr: 1, scale: 1, offsetX: 0, offsetY: 0, viewW: VIEW_W, viewH: VIEW_H, portrait: false }, camera = { x: 0, y: 0 }, nearestSuspect = null, captured = [], particles = [], particlePool = [], floatingTexts = [], floatingTextPool = [], captureSequence = null, gameClock = 0, noticeUntil = 0, reducedQuality = false, slowFrames = 0, particleLimit = MAX_PARTICLES_DESKTOP, playAnywayChosen = false, orientationAttempted = false, originalViewportContent = null, measuredFps = 0, fpsWindowFrames = 0, fpsWindowStart = 0, frameCostMs = 0;
-  let boss = null, nearestBoss = null, bossEventUsed = false, powerupPickup = null, heldPowerup = null, activePowerups = [], powerupSpawnTimer = 0, phase3HudTimer = 0, chaos = { state: "idle", timer: 0, nextCheck: 0 }, audioContext = null, score = 0;
+  let boss = null, nearestBoss = null, bossEventUsed = false, chaos = { state: "idle", timer: 0, nextCheck: 0 }, audioContext = null, score = 0;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const suspectProfiles = [
     { name: "Duke", quip: "I only came for the cannoli!", suit: "#292a35", trim: "#c2a16a", shirt: "#f1dec0", skin: "#d9a078", hat: "fedora", accessory: "cigar", pace: 69, nerve: .16, curiosity: .20, suspicion: .34 },
@@ -81,35 +78,6 @@
       oscillator.start(); oscillator.stop(audioContext.currentTime + CONFIG.audio.cueSeconds);
     } catch {}
   }
-  const powerupNames = { speed: "SPEED BOOST", freeze: "FREEZE", radar: "RADAR" };
-  const powerupIcons = { speed: "⚡", freeze: "❄", radar: "◉" };
-  function useAbility() {
-    if (!active || paused || !heldPowerup) { if (active && !heldPowerup) setToast("Walk over a power-up to collect it."); return; }
-    const type = heldPowerup; heldPowerup = null;
-    const durations = { speed: CONFIG.powerups.speedSeconds, freeze: CONFIG.powerups.freezeSeconds, radar: CONFIG.powerups.radarSeconds };
-    activePowerups = activePowerups.filter(effect => effect.type !== type);
-    activePowerups.push({ type, duration: durations[type], remaining: durations[type] });
-    ui.ability.disabled = true; ui.ability.textContent = "ABILITY"; ui.ability.setAttribute("aria-label", "Power-up ability. Collect one to use it.");
-    setToast(`${powerupNames[type]} active!`); playCue(CONFIG.audio.powerupHz); refreshPowerupHud(true);
-  }
-  function refreshPowerupHud(force = false) {
-    if (!force && phase3HudTimer > 0) return;
-    phase3HudTimer = CONFIG.powerups.hudRefresh;
-    ui.effects.replaceChildren();
-    for (const effect of activePowerups) {
-      const item = document.createElement("span"), label = document.createElement("span"), track = document.createElement("span"), fill = document.createElement("i");
-      item.className = "mafia-chase__effect"; label.textContent = `${powerupIcons[effect.type]} ${powerupNames[effect.type]}`;
-      track.className = "mafia-chase__effect-track"; fill.style.width = `${Math.max(0, effect.remaining / effect.duration * 100)}%`;
-      track.append(fill); item.append(label, track); ui.effects.append(item);
-    }
-  }
-  function spawnPowerup() {
-    const spots = [[500, 330], [1050, 330], [470, 730], [1135, 735], [800, 720], [300, 700], [1450, 720]];
-    for (let attempt = 0; attempt < spots.length; attempt++) {
-      const spot = spots[Math.floor(Math.random() * spots.length)];
-      if (!collides(spot[0], spot[1], CONFIG.suspect.radius)) { powerupPickup = { x: spot[0], y: spot[1], type: ["speed", "freeze", "radar"][Math.floor(Math.random() * 3)], age: 0 }; return; }
-    }
-  }
   function startBossWarning() {
     if (boss || bossEventUsed || captureSequence || chaos.state === "warning") return;
     bossEventUsed = true;
@@ -135,39 +103,20 @@
       if (boss.state === "warning") { boss.timer -= dt; if (boss.timer <= 0) spawnBoss(); }
       else if (boss.state === "active") {
         boss.timer -= dt; boss.turn -= dt;
-        if (!boss.frozen) {
-          if (boss.turn <= 0 || boss.turn === undefined) { const a = rand(0, Math.PI * 2); boss.dx = Math.cos(a); boss.dy = Math.sin(a); boss.turn = rand(CONFIG.boss.turnMin, CONFIG.boss.turnMax); }
-          const nx = boss.x + boss.dx * boss.speed * dt, ny = boss.y + boss.dy * boss.speed * dt;
-          if (!collides(nx, boss.y, CONFIG.suspect.radius)) boss.x = nx; else boss.dx *= -1;
-          if (!collides(boss.x, ny, CONFIG.suspect.radius)) boss.y = ny; else boss.dy *= -1;
-        }
+        if (boss.turn <= 0 || boss.turn === undefined) { const a = rand(0, Math.PI * 2); boss.dx = Math.cos(a); boss.dy = Math.sin(a); boss.turn = rand(CONFIG.boss.turnMin, CONFIG.boss.turnMax); }
+        const nx = boss.x + boss.dx * boss.speed * dt, ny = boss.y + boss.dy * boss.speed * dt;
+        if (!collides(nx, boss.y, CONFIG.suspect.radius)) boss.x = nx; else boss.dx *= -1;
+        if (!collides(boss.x, ny, CONFIG.suspect.radius)) boss.y = ny; else boss.dy *= -1;
         if (boss.timer <= 0) { boss = null; nearestBoss = null; setToast("The Mafia Boss escaped this round."); }
       }
     }
     if (!boss && !bossEventUsed && gameClock >= CONFIG.boss.spawnDelay && Math.random() < CONFIG.boss.spawnChance * dt / CONFIG.boss.spawnDelay) startBossWarning();
-    powerupSpawnTimer -= dt;
-    if (!powerupPickup && powerupSpawnTimer <= 0) { spawnPowerup(); powerupSpawnTimer = rand(CONFIG.powerups.spawnMin, CONFIG.powerups.spawnMax); }
-    if (powerupPickup) {
-      powerupPickup.age += dt;
-      if (Math.hypot(powerupPickup.x - player.x, powerupPickup.y - player.y) <= CONFIG.powerups.collectRange && !heldPowerup) {
-        heldPowerup = powerupPickup.type; powerupPickup = null; ui.ability.disabled = false; ui.ability.textContent = `${powerupIcons[heldPowerup]} ABILITY`;
-        ui.ability.setAttribute("aria-label", `Use held ${powerupNames[heldPowerup]} power-up`); setToast(`${powerupNames[heldPowerup]} collected. Tap ABILITY or press Q to use.`); playCue(CONFIG.audio.powerupHz);
-      } else if (powerupPickup.age >= CONFIG.powerups.lifetime) powerupPickup = null;
-    }
-    for (let i = activePowerups.length - 1; i >= 0; i--) { activePowerups[i].remaining -= dt; if (activePowerups[i].remaining <= 0) activePowerups.splice(i, 1); }
-    player.speed = CONFIG.player.speed * (activePowerups.some(effect => effect.type === "speed") ? CONFIG.powerups.speedMultiplier : 1);
-    const freeze = activePowerups.some(effect => effect.type === "freeze");
-    if (freeze) {
-      for (const s of suspects) if (Math.hypot(s.x - player.x, s.y - player.y) <= CONFIG.powerups.freezeRadius) s.frozen = true;
-      if (boss && boss.state === "active" && Math.hypot(boss.x - player.x, boss.y - player.y) <= CONFIG.powerups.freezeRadius) boss.frozen = true;
-    } else { for (const s of suspects) s.frozen = false; if (boss) boss.frozen = false; }
     chaos.nextCheck -= dt;
     if (chaos.state === "idle" && chaos.nextCheck <= 0) {
       chaos.nextCheck = rand(CONFIG.chaos.checkMin, CONFIG.chaos.checkMax);
       if (gameClock >= CONFIG.chaos.firstCheck && Math.random() < CONFIG.chaos.chance) beginChaos();
     } else if (chaos.state === "warning") { chaos.timer -= dt; if (chaos.timer <= 0) { chaos.state = "active"; chaos.timer = CONFIG.chaos.activeSeconds; setToast("CHAOS MODE! The crew is moving faster!"); playCue(CONFIG.audio.chaosHz); } }
     else if (chaos.state === "active") { chaos.timer -= dt; if (chaos.timer <= 0) { chaos.state = "idle"; chaos.nextCheck = rand(CONFIG.chaos.checkMin, CONFIG.chaos.checkMax); setToast("Chaos has passed. Keep searching."); } }
-    phase3HudTimer -= dt; refreshPowerupHud();
   }
   function catchBoss() {
     boss.tags++;
@@ -268,9 +217,8 @@
     suspects[traitor].role = "traitor";
     for (const suspect of suspects) if (suspect.id !== traitor) suspect.role = "innocent";
     wrongCatches = 0; score = 0; paused = false; noticeUntil = 0;
-    boss = null; nearestBoss = null; bossEventUsed = false; powerupPickup = null; heldPowerup = null; activePowerups = []; powerupSpawnTimer = CONFIG.powerups.firstSpawn; phase3HudTimer = 0;
+    boss = null; nearestBoss = null; bossEventUsed = false;
     chaos = { state: "idle", timer: 0, nextCheck: CONFIG.chaos.firstCheck };
-    ui.ability.disabled = true; ui.ability.textContent = "ABILITY"; ui.ability.setAttribute("aria-label", "Power-up ability. Collect one to use it."); refreshPowerupHud(true);
     nearestSuspect = null;
     for (let i = 0; i < particles.length; i++) particlePool.push(particles[i]);
     for (let i = 0; i < floatingTexts.length; i++) floatingTextPool.push(floatingTexts[i]);
@@ -389,7 +337,6 @@
     for (let i = 0; i < suspects.length; i++) {
       const s = suspects[i];
       if (!s.alive) continue;
-      if (s.frozen) continue;
       s.turn -= dt;
       s.tellTimer = Math.max(0, s.tellTimer - dt);
       if (s.turn <= 0) chooseSuspectBehavior(s);
@@ -720,15 +667,6 @@
     ctx.save();ctx.globalAlpha=Math.max(0,alpha);ctx.font="bold 14px monospace";ctx.textAlign="center";
     ctx.fillStyle="rgb(20 20 21 / 88%)";ctx.fillRect(x-width/2,y-23,width,29);ctx.fillStyle=color;ctx.fillRect(x-width/2,y-23,width,2);ctx.fillStyle=color;ctx.fillText(text,x,y-4);ctx.restore();
   }
-  function drawPowerup() {
-    if (!powerupPickup || !isInCamera(powerupPickup.x, powerupPickup.y, 50)) return;
-    const colors = { speed: "#f5c84d", freeze: "#78d8f2", radar: "#92ed9a" };
-    const color = colors[powerupPickup.type], bob = prefersReducedMotion.matches ? 0 : Math.sin(gameClock * 3) * 4;
-    ctx.save(); ctx.translate(Math.round(powerupPickup.x), Math.round(powerupPickup.y + bob));
-    ctx.fillStyle = "rgb(12 16 18 / 80%)"; ctx.fillRect(-20, -20, 40, 40); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.strokeRect(-18, -18, 36, 36);
-    ctx.fillStyle = color; ctx.font = `bold ${CONFIG.powerups.iconSize}px monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(powerupIcons[powerupPickup.type], 0, 1); ctx.restore();
-  }
   function drawBoss() {
     if (!boss) return;
     if (boss.state === "warning") { drawWorldText(`BOSS IN ${Math.ceil(boss.timer)}!`, camera.x + screen.viewW / 2, camera.y + screen.viewH * .3, boss.age, "#ff7771", 150, CONFIG.boss.warningSeconds); return; }
@@ -766,25 +704,14 @@
       const suspect = suspects[i];
       if (!suspect.alive) continue;
       if (!isInCamera(suspect.x, suspect.y, 100)) {
-        if (activePowerups.some(effect => effect.type === "radar") && suspect.role === "traitor") {
-          const edgeX = Math.max(28, Math.min(screen.viewW - 28, suspect.x - camera.x)), edgeY = Math.max(28, Math.min(screen.viewH - 28, suspect.y - camera.y));
-          const pulse = prefersReducedMotion.matches ? 1 : .72 + .28 * Math.sin(gameClock * Math.PI * 2 * CONFIG.chaos.flashCyclesPerSecond);
-          ctx.strokeStyle = `rgba(255, 53, 66, ${pulse})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(edgeX, edgeY, 20 + pulse * 7, 0, Math.PI * 2); ctx.stroke();
-          drawWorldText("TRAITOR", camera.x + edgeX, camera.y + edgeY - 34, 1, "#ff6670", 90, 1);
-        }
         continue;
       }
       const bob = Math.sin(gameClock * 12 + suspect.id * 1.7) * 3;
       const walk = suspect.moving ? Math.floor(suspect.walkClock * 8) % walkFrames : 0;
       ctx.drawImage(suspectSpriteCanvases[suspect.id][Number(Boolean(suspect.revealed))][walk], Math.round(suspect.x - 36), Math.round(suspect.y - 78 + bob));
       if (suspect.tellTimer > 0) drawWorldText("?", suspect.x, suspect.y - 88, 1.1 - suspect.tellTimer, "#f7d47d", 28, 1.1);
-      if (activePowerups.some(effect => effect.type === "radar") && suspect.role === "traitor") {
-        const pulse = prefersReducedMotion.matches ? 1 : .72 + .28 * Math.sin(gameClock * Math.PI * 2 * CONFIG.chaos.flashCyclesPerSecond);
-        ctx.strokeStyle = `rgba(255, 53, 66, ${pulse})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(suspect.x, suspect.y - 8, 35 + pulse * 8, 50 + pulse * 8, 0, 0, Math.PI * 2); ctx.stroke();
-        drawWorldText("TRAITOR", suspect.x, suspect.y - 96, 1, "#ff6670", 92, 1);
-      }
     }
-    drawPowerup(); drawBoss();
+    drawBoss();
     if (chaos.state === "warning") drawWorldText(`CHAOS IN ${Math.ceil(chaos.timer)}!`, camera.x + screen.viewW / 2, camera.y + screen.viewH / 2, CONFIG.chaos.warningSeconds - chaos.timer, "#ff8c83", 180, CONFIG.chaos.warningSeconds);
     for (let i = 0; i < captured.length; i++) {
       const item = captured[i];
@@ -855,7 +782,6 @@
   document.querySelector("#projects-chicken").addEventListener("mafia-open", open);
   ui.pause.addEventListener("click",togglePause); ui.restart.addEventListener("click",reset); ui.back.addEventListener("click",close); ui.catch.addEventListener("click",question);
   ui.touchCatch.addEventListener("click", question);
-  ui.ability.addEventListener("click", useAbility);
   ui.playAnyway.addEventListener("click", choosePlayAnyway);
   overlay.addEventListener("contextmenu", event => { if (active) event.preventDefault(); });
   window.addEventListener("resize",()=>{if(active)resize();});
@@ -863,7 +789,7 @@
   window.screen.orientation?.addEventListener("change",()=>{if(active)resize();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseForInterruption();});
   window.addEventListener("blur",pauseForInterruption);
-  window.addEventListener("keydown",e=>{if(!active)return;const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k))keys.add(k);if((k==="e"||k===" ")&&!e.repeat)question();if(k==="q"&&!e.repeat)useAbility();if(k==="escape"&&!e.repeat)togglePause();});
+  window.addEventListener("keydown",e=>{if(!active)return;const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k))keys.add(k);if((k==="e"||k===" ")&&!e.repeat)question();if(k==="escape"&&!e.repeat)togglePause();});
   window.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
   ui.joystick.addEventListener("pointerdown",e=>{e.preventDefault();joystickPointer=e.pointerId;ui.joystick.setPointerCapture(e.pointerId);joystickMove(e);});
   ui.joystick.addEventListener("pointermove",e=>{if(e.pointerId===joystickPointer)joystickMove(e);});
@@ -874,7 +800,7 @@
     open,
     close,
     getMetrics() {
-      return { fps: measuredFps, frameCostMs, scale: screen.scale, dpr: screen.dpr, viewWidth: screen.viewW, viewHeight: screen.viewH, reducedQuality, particles: particles.length, suspects: suspects.length, frozenSuspects: suspects.filter(suspect => suspect.frozen).length, score, player: { x: player.x, y: player.y }, heldPowerup: heldPowerup ? { type: heldPowerup } : null, activePowerups: activePowerups.map(effect => ({ type: effect.type, remaining: effect.remaining })), pickup: powerupPickup ? { type: powerupPickup.type, x: powerupPickup.x, y: powerupPickup.y } : null, boss: boss ? { state: boss.state, tags: boss.tags, timer: boss.timer, x: boss.x, y: boss.y } : null, chaos: { state: chaos.state, timer: chaos.timer } };
+      return { fps: measuredFps, frameCostMs, scale: screen.scale, dpr: screen.dpr, viewWidth: screen.viewW, viewHeight: screen.viewH, reducedQuality, particles: particles.length, suspects: suspects.length, wrongCatches, score, boss: boss ? { state: boss.state, tags: boss.tags, timer: boss.timer, x: boss.x, y: boss.y } : null, chaos: { state: chaos.state, timer: chaos.timer } };
     },
   };
 })();
