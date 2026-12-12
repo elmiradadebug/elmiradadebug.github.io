@@ -349,6 +349,192 @@
   clip-path: inset(50%);
 }
 
+/* PHASE 1: fullscreen, fixed-world game viewport and touch controls. */
+html.mafia-game-active,
+body.mafia-game-active {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mafia-chase {
+  display: block;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mafia-chase__stage {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  touch-action: none;
+}
+
+.mafia-chase canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.mafia-chase__header {
+  position: absolute;
+  z-index: 2;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  left: max(14px, env(safe-area-inset-left));
+  align-items: center;
+  padding: 0;
+  pointer-events: none;
+}
+
+.mafia-chase__header > *,
+.mafia-chase__header button { pointer-events: auto; }
+
+.mafia-chase__header h1 { font-size: clamp(15px, 1.8vw, 24px); }
+
+.mafia-chase__header p { font-size: 12px; }
+
+.mafia-chase__actions { gap: 8px; }
+
+.mafia-chase__actions button { min-height: 44px; font-size: 12px; }
+
+.mafia-chase__hud {
+  position: absolute;
+  z-index: 2;
+  top: calc(max(10px, env(safe-area-inset-top)) + 64px);
+  left: 50%;
+  width: min(820px, calc(100vw - 32px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  font-size: clamp(12px, 1.1vw, 16px);
+  pointer-events: none;
+}
+
+.mafia-chase__hud button { pointer-events: auto; }
+
+.mafia-chase__controls {
+  position: absolute;
+  z-index: 2;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(14px, env(safe-area-inset-left));
+  min-height: 0;
+  pointer-events: none;
+}
+
+.mafia-chase__controls p { font-size: 12px; }
+
+.mafia-chase__mobile-controls { display: none; }
+
+.mafia-chase__rotate-banner[hidden] { display: none; }
+
+.mafia-chase__rotate-banner {
+  position: absolute;
+  z-index: 5;
+  top: calc(max(10px, env(safe-area-inset-top)) + 145px);
+  left: 50%;
+  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  transform: translateX(-50%);
+  border: 1px solid #b89554;
+  background: rgb(23 27 25 / 94%);
+  color: #ffe7b0;
+  font: 12px/1.3 "Courier New", monospace;
+  pointer-events: none;
+}
+
+.mafia-chase__rotate-banner button {
+  min-height: 44px;
+  padding: 8px 12px;
+  pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+  .mafia-chase__controls p { display: none; }
+
+  .mafia-chase__mobile-controls {
+    display: flex;
+    width: 100%;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .mafia-chase__joystick {
+    width: 116px;
+    height: 116px;
+    flex: 0 0 116px;
+    pointer-events: auto;
+  }
+
+  .mafia-chase__joystick span { width: 42px; height: 42px; margin: -21px; }
+
+  .mafia-chase__touch-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .mafia-chase__mobile-controls button { min-width: 72px; min-height: 72px; font-size: 12px; }
+
+  .mafia-chase__mobile-controls #mafia-chase-ability { min-width: 64px; min-height: 52px; }
+
+  .mafia-chase__mobile-controls #mafia-chase-ability:disabled { opacity: .62; cursor: not-allowed; }
+}
+
+@media (max-width: 700px) {
+  .mafia-chase__header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .mafia-chase__actions { width: 100%; justify-content: space-between; }
+
+  .mafia-chase__actions button { min-height: 44px; flex: 1 1 auto; padding: 6px 8px; font-size: 12px; }
+
+  .mafia-chase__hud {
+    top: calc(max(10px, env(safe-area-inset-top)) + 98px);
+    width: calc(100vw - 20px);
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 7px 9px;
+  }
+
+  #mafia-chase-message { flex-basis: 100%; }
+
+  .mafia-chase__hud button:not([hidden]) { margin-left: auto; }
+
+  .mafia-chase__rotate-banner {
+    top: calc(max(10px, env(safe-area-inset-top)) + 165px);
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+}
+
 .logic-gates-area {
   position: absolute;
   z-index: 2;
@@ -1022,6 +1208,9 @@
   }
 }
 
+/* BEGIN Projects swipe hint styles */
+.projects-swipe-hint { display: none; }
+
 /* MOBILE */
 @media (max-width: 900px) {
   html,
@@ -1080,26 +1269,60 @@
   .projects-swipe-hint {
     position: fixed;
     z-index: 5;
-    top: max(62px, calc(env(safe-area-inset-top) + 54px));
+    top: max(68px, calc(env(safe-area-inset-top) + 58px));
     left: 50%;
+    display: inline-flex;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     margin: 0;
-    padding: 7px 10px;
-    border: 1px solid rgb(232 201 126 / 52%);
-    background: rgb(30 19 29 / 84%);
-    box-shadow: 2px 2px 0 rgb(15 9 23 / 76%);
+    padding: 9px 14px;
+    border: 2px solid #dbbb73;
+    border-radius: 2px;
+    background: rgb(30 19 43 / 92%);
+    box-shadow: 0 0 14px rgb(232 201 126 / 22%), 2px 2px 0 rgb(15 9 23 / 76%);
     color: #ffedc5;
-    font: 500 12px/1.2 "Courier New", monospace;
+    font: 500 14px/1.2 "Courier New", monospace;
+    letter-spacing: .01em;
     text-shadow: 1px 1px #684a78;
     pointer-events: none;
     opacity: 1;
     transform: translateX(-50%);
-    transition: opacity 300ms ease;
+    transition: opacity 500ms ease, visibility 500ms ease;
     white-space: nowrap;
   }
 
+  .projects-swipe-hint__arrow { display: inline-block; }
+
+  .projects-swipe-hint__arrow--left {
+    animation: projects-hint-nudge-left 1.4s ease-in-out infinite;
+  }
+
+  .projects-swipe-hint__arrow--right {
+    animation: projects-hint-nudge-right 1.4s ease-in-out infinite;
+  }
+
   .projects-swipe-hint.is-hidden {
+    visibility: hidden;
     opacity: 0;
   }
+
+  .projects-swipe-hint.is-dimmed { opacity: .8; }
+
+  @keyframes projects-hint-nudge-left {
+    50% { transform: translateX(-6px); }
+  }
+
+  @keyframes projects-hint-nudge-right {
+    50% { transform: translateX(6px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .projects-swipe-hint__arrow { animation: none; }
+  }
+  /* END Projects swipe hint styles */
 
   .projects-project-navigation {
     z-index: 4;
